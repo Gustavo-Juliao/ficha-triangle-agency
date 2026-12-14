@@ -4,7 +4,7 @@ Ficha de personagem simples, gratuita e rápida para o RPG **Triangle Agency**, 
 
 > **Projeto de fã, não oficial.** Triangle Agency e seu conteúdo pertencem aos seus respectivos autores e editoras. Este repositório contém apenas código próprio: não inclui o PDF da ficha oficial, textos do livro nem imagens do jogo.
 
-**Site:** `https://SEU-USUARIO.github.io/ficha-triangle-agency/`
+**Site:** `https://gustavo-juliao.github.io/ficha-triangle-agency/`
 
 ---
 
