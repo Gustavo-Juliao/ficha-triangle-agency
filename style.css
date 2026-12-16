@@ -37,9 +37,14 @@ textarea{resize:vertical}
 input:focus,textarea:focus,select:focus{outline:2px solid #8b7fd0;outline-offset:0}
 
 .arc-row{display:flex;align-items:center;gap:.6rem;margin-bottom:.6rem}
-.arc-row b{width:2rem;height:2rem;display:grid;place-items:center;color:#fff;border-radius:6px;flex:none}
-.arc-row.a b{background:var(--a)} .arc-row.r b{background:var(--r)} .arc-row.c b{background:var(--c)}
+/* ícones ARC: triângulos que levam ao módulo correspondente */
+.arc-ico{flex:none;width:2.8rem;height:2.4rem;clip-path:polygon(50% 0,0 100%,100% 100%);display:flex;align-items:flex-end;justify-content:center;padding-bottom:.1rem;color:#fff;font-weight:800;font-size:1rem;text-decoration:none;transition:filter .15s}
+.arc-ico:hover{filter:brightness(1.18)}
+.arc-ico:focus-visible{outline:none;background:var(--ink)!important}
+.arc-row.a .arc-ico{background:var(--a)} .arc-row.r .arc-ico{background:var(--r)} .arc-row.c .arc-ico{background:var(--c)}
 .arc-row label{flex:1;margin:0}
+.contagem{display:flex;align-items:center;gap:.7rem;margin-top:.5rem}
+.contagem strong{font-size:.9rem;color:#b58208}
 
 .counters{display:grid;grid-template-columns:repeat(3,1fr);gap:1rem;margin-bottom:1rem}
 .counter{background:#fff;border:1px solid var(--line);border-radius:12px;padding:.6rem 1rem;display:flex;align-items:center;gap:.8rem}
@@ -94,6 +99,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid #8b7fd0;outline-offset
 @media (max-width:760px){.two{grid-template-columns:1fr}}
 .box-soft{background:#f2f5fc;border-radius:8px;padding:.6rem;margin-top:.3rem}
 .rline{display:grid;grid-template-columns:2rem 1fr auto 3.5rem;gap:.4rem;align-items:center;margin-bottom:.3rem}
+.rline strong{align-self:start;padding-top:.4rem}
 .chk{display:flex;align-items:center;gap:.4rem;font-size:.85rem;font-weight:600}
 .chk input{width:auto}
 .add{margin:.2rem 0 1rem}

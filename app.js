@@ -16,6 +16,13 @@ const CODES = {
 const CARGOS = [[1,"Estagiário"],[3,"Associado"],[6,"Associado Sênior"],[9,"Diretor Assistente"],[12,"Diretor"],
   [16,"Diretor Regional"],[19,"Vice-Presidente"],[22,"Vice-Presidente Sênior"],[25,"Vice-Presidente Executivo"],[28,"Presidente"]];
 
+const CARGO_OPCOES = CARGOS.map(c => c[1]);
+
+// Dados de Anomalia/Realidade/Competência: vêm de arc-dados.js
+const ARC = Object.assign({anomalia: [], realidade: [], competencia: []}, window.ARC_DADOS);
+const opcaoArc = (tipo, id) => ARC[tipo].find(o => o.id === id) || null;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
 const TABS = [["ficha","Ficha"],["eq","Equilíbrio"],["hab","Habilidades"],["req","Requisições"],["rel","Relacionamentos"],["med","Medidores"],["bv","Boas-vindas"]];
 
 const BV_PERGUNTAS = [
@@ -47,7 +54,7 @@ function novo() {
     basico: {nome:"",pronomes:"",cargo:"",reputacao:""},
     arc: {anomalia:"",realidade:"",competencia:""},
     cont: {meritos:0,demeritos:0,burnout:0},
-    txt: {gatilho:"",alivio:"",diretriz:"",comp:["","",""]},
+    txt: {gatilho:"",alivio:"",diretriz:"",comp:["","",""],contagem:0},
     garantias: QUALIDADES.map(() => ({valor:0,max:0})),
     eq: {mvp:0,probatorio:0,competencia:0,realidade:0,anomalia:0},
     habilidades: rep(MIN.habilidades, F.habilidades),
@@ -90,8 +97,9 @@ function normalizar(dados) {
 
 /* ============ Estado e persistência ============ */
 let state = carregar();
-let tab = "ficha";
-let timer;
+const abaValida = id => TABS.some(([t]) => t === id);
+let tab = abaValida(location.hash.slice(1)) ? location.hash.slice(1) : "ficha";
+let timer, pendente = false;
 
 function carregar() {
   try {
@@ -102,15 +110,22 @@ function carregar() {
 }
 function salvar() {
   clearTimeout(timer);
-  timer = setTimeout(() => {
-    try {
-      localStorage.setItem(KEY, JSON.stringify(state));
-      $("#status").textContent = "Salvo às " + new Date().toLocaleTimeString("pt-BR", {hour:"2-digit",minute:"2-digit"});
-    } catch (e) {
-      $("#status").textContent = "Erro ao salvar (espaço cheio?). Exporte um JSON.";
-    }
-  }, 250);
+  pendente = true;
+  timer = setTimeout(gravar, 250);
 }
+function gravar() {
+  clearTimeout(timer);
+  pendente = false;
+  try {
+    localStorage.setItem(KEY, JSON.stringify(state));
+    $("#status").textContent = "Salvo às " + new Date().toLocaleTimeString("pt-BR", {hour:"2-digit",minute:"2-digit"});
+  } catch (e) {
+    $("#status").textContent = "Erro ao salvar (espaço cheio?). Exporte um JSON.";
+  }
+}
+// Se a aba for fechada ou trocada antes dos 250 ms, grava na hora para não perder a última edição.
+window.addEventListener("pagehide", () => { if (pendente) gravar(); });
+document.addEventListener("visibilitychange", () => { if (document.hidden && pendente) gravar(); });
 
 /* ============ Helpers de HTML ============ */
 const fld = (k, label, attrs = "") => `<label class="fld"><span>${label}</span><input type="text" data-k="${k}" ${attrs}></label>`;
@@ -118,6 +133,19 @@ const num = (k, label) => `<label class="fld"><span>${label}</span><input type="
 const area = (k, label, rows = 3) => `<label class="fld"><span>${label}</span><textarea rows="${rows}" data-k="${k}"></textarea></label>`;
 const seg = (k, n, cls = "") => `<div class="seg ${cls}" data-k="${k}" data-n="${n}">` +
   rep(n, (_, i) => `<button type="button" data-i="${i + 1}" aria-label="${i + 1}"></button>`).join("") + `</div>`;
+// Dropdown. "opcoes" aceita textos ou objetos {id, nome}. Se a ficha tiver um valor
+// que não está na lista (ficha antiga ou importada), ele é mantido como opção extra.
+const sel = (k, label, opcoes) => {
+  const lista = opcoes.map(o => typeof o === "string" ? [o, o] : [o.id, o.nome]);
+  const atual = getP(state, k);
+  if (atual && !lista.some(([v]) => v === atual)) lista.push([atual, atual]);
+  return `<label class="fld"><span>${label}</span><select data-k="${k}"><option value="">—</option>` +
+    lista.map(([v, n]) => `<option value="${esc(v)}">${esc(n)}</option>`).join("") + `</select></label>`;
+};
+// Triângulo ARC (link para a aba correspondente) + dropdown
+const arcRow = (cls, letra, tipo, label, aba, destino) =>
+  `<div class="arc-row ${cls}"><a class="arc-ico" href="#${aba}" data-tab="${aba}" title="Ir para ${destino}" aria-label="Ir para ${destino}">${letra}</a>` +
+  sel(`arc.${tipo}`, label, ARC[tipo]) + `</div>`;
 const delBtn = (lista, i) => lista && getP(state, lista).length > MIN[lista]
   ? `<button type="button" class="item-del" data-del="${lista}:${i}" title="Remover">✕</button>` : "";
 
@@ -138,13 +166,13 @@ function secFicha() {
     <div class="card">
       ${fld("basico.nome","Nome do Personagem")}
       ${fld("basico.pronomes","Pronomes")}
-      ${fld("basico.cargo","Cargo na Agência")}
+      ${sel("basico.cargo","Cargo na Agência",CARGO_OPCOES)}
       ${fld("basico.reputacao","Reputação na Agência")}
     </div>
     <div class="card">
-      <div class="arc-row a"><b>A</b>${fld("arc.anomalia","Anomalia")}</div>
-      <div class="arc-row r"><b>R</b>${fld("arc.realidade","Realidade")}</div>
-      <div class="arc-row c"><b>C</b>${fld("arc.competencia","Competência")}</div>
+      ${arcRow("a","A","anomalia","Anomalia","hab","Habilidades de Anomalia")}
+      ${arcRow("r","R","realidade","Realidade","rel","Relacionamentos")}
+      ${arcRow("c","C","competencia","Competência","req","Requisições")}
     </div>
   </div>
 
@@ -157,7 +185,8 @@ function secFicha() {
   <div class="grid2">
     <div>
       <div class="rule r"><h3>▶ Gatilho de Realidade</h3><p class="hint">O Mestre pode ativar gastando 3 de Caos.</p>
-        <textarea rows="4" data-k="txt.gatilho"></textarea></div>
+        <textarea rows="4" data-k="txt.gatilho"></textarea>
+        <div class="contagem"><strong id="contagem-label">Contagem</strong>${seg("txt.contagem", 4, "circ")}</div></div>
       <div class="rule r"><h3>▶ Alívio de Burnout</h3><p class="hint">Marque para ver se consegue cancelar o Burnout.</p>
         <textarea rows="4" data-k="txt.alivio"></textarea></div>
       <div class="rule c"><h3>▶ Diretriz Primária</h3><p class="hint">Recebe 1 Demérito se:</p>
@@ -204,7 +233,7 @@ function cardHab(h, i) {
   return `<div class="card item a">
     <div class="item-head">
       ${fld(`habilidades.${i}.nome`,"Habilidade")}
-      ${fld(`habilidades.${i}.gatilho`,"Gatilho")}
+      ${area(`habilidades.${i}.gatilho`,"Gatilho",2)}
       <label class="fld" style="max-width:11rem"><span>Qualidade</span><select data-k="habilidades.${i}.qualidade">${quals}</select></label>
       ${delBtn("habilidades", i)}
     </div>
@@ -217,11 +246,11 @@ function cardHab(h, i) {
         ${area(`habilidades.${i}.falha`,"✖ Em caso de falha,",3)}
         <div class="box-soft">
           <div class="rline" style="grid-template-columns:2rem 1fr auto 5rem"><strong>P:</strong>
-            <input type="text" data-k="habilidades.${i}.p">
+            <textarea rows="2" data-k="habilidades.${i}.p"></textarea>
             <label class="chk"><input type="checkbox" data-k="habilidades.${i}.praticada">Praticada?</label>
             <input type="text" data-k="habilidades.${i}.pagina" placeholder="Pág. #"></div>
           ${[0,1].map(j => `<div class="rline"><strong>R:</strong>
-            <input type="text" data-k="habilidades.${i}.r.${j}.t">
+            <textarea rows="2" data-k="habilidades.${i}.r.${j}.t"></textarea>
             ${seg(`habilidades.${i}.r.${j}.m`, 3, "small")}
             <input type="text" data-k="habilidades.${i}.r.${j}.n"></div>`).join("")}
         </div>
@@ -307,23 +336,72 @@ function paint() {
   set("#pos-competencia", `${c}/30 · faixa aprox.: ${cargoPara(c)}`);
   set("#pos-realidade", `${r}/30`);
   set("#pos-anomalia", `${a}/30`);
+  const rotulo = $("#contagem-label");
+  if (rotulo) {
+    const re = opcaoArc("realidade", state.arc.realidade);
+    rotulo.textContent = (re && re.contagem) || "Contagem";
+  }
   const foto = $("#foto");
   if (foto) { foto.hidden = !state.boasVindas.foto; if (state.boasVindas.foto) foto.src = state.boasVindas.foto; }
 }
+
+/* ============ Automação de Anomalia / Realidade / Competência ============ */
+// Devolve {caminho: valor} com tudo que a opção escolhida preenche na ficha.
+function alvosArc(tipo, id) {
+  const o = opcaoArc(tipo, id), m = {};
+  if (!o) return m;
+  if (tipo === "anomalia") {
+    (o.habilidades || []).slice(0, 3).forEach((h, i) => {
+      ["nome","gatilho","qualidade","sucesso","falha","especial","p","pagina"].forEach(c => {
+        if (h[c] !== undefined) m[`habilidades.${i}.${c}`] = h[c];
+      });
+      (h.r || []).slice(0, 2).forEach((t, j) => { m[`habilidades.${i}.r.${j}.t`] = t; });
+    });
+  } else if (tipo === "realidade") {
+    m["txt.gatilho"] = o.gatilho || "";
+    m["txt.alivio"] = o.alivio || "";
+  } else if (tipo === "competencia") {
+    m["txt.diretriz"] = o.diretriz || "";
+    [0, 1, 2].forEach(j => { m[`txt.comp.${j}`] = (o.comportamentos || [])[j] || ""; });
+  }
+  return m;
+}
+
+// Troca o texto automático da opção antiga pelo da nova. Um campo só é substituído se
+// estiver vazio ou ainda tiver o texto automático da opção antiga: o que o jogador
+// escreveu por conta própria nunca é apagado.
+function aplicarArc(tipo, antes, depois) {
+  const velho = alvosArc(tipo, antes), novo_ = alvosArc(tipo, depois);
+  for (const caminho of new Set([...Object.keys(velho), ...Object.keys(novo_)])) {
+    const atual = getP(state, caminho) ?? "";
+    if (atual === "" || atual === (velho[caminho] ?? "")) setP(state, caminho, novo_[caminho] ?? "");
+  }
+}
+
+/* ============ Navegação entre abas (link interno: #hab, #rel, #req...) ============ */
+function irPara(id) {
+  if (abaValida(id) && location.hash.slice(1) !== id) location.hash = id;   // dispara "hashchange"
+}
+window.addEventListener("hashchange", () => {
+  const id = location.hash.slice(1);
+  if (abaValida(id) && id !== tab) { tab = id; render(); window.scrollTo(0, 0); }
+});
 
 /* ============ Eventos ============ */
 document.addEventListener("input", e => {
   const t = e.target, k = t.dataset && t.dataset.k;
   if (!k || t.type === "file") return;
   const v = t.type === "checkbox" ? t.checked : t.type === "number" ? (t.value === "" ? 0 : Number(t.value)) : t.value;
+  const antes = getP(state, k);
   setP(state, k, v);
+  if (k.startsWith("arc.")) aplicarArc(k.slice(4), antes, v);
   paint();
   salvar();
 });
 
 document.addEventListener("click", e => {
   const tabBtn = e.target.closest("[data-tab]");
-  if (tabBtn) { tab = tabBtn.dataset.tab; render(); window.scrollTo(0, 0); return; }
+  if (tabBtn) { e.preventDefault(); irPara(tabBtn.dataset.tab); return; }
 
   const box = e.target.closest("[data-i]");
   if (box) {

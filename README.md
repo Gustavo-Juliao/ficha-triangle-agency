@@ -14,7 +14,7 @@ A ficha roda direto no navegador, sem servidor, sem conta e sem instalar nada. T
 
 | Aba | O que tem |
 | --- | --- |
-| **Ficha** | Nome, pronomes, cargo, reputação, ARC (Anomalia, Realidade, Competência), contadores de Méritos, Deméritos e Burnout, Gatilho de Realidade, Alívio de Burnout, Diretriz Primária, Comportamentos Sancionados e as Garantias de Qualidade (9 Qualidades, cada uma com máximo e triângulos marcáveis) |
+| **Ficha** | Nome, pronomes, Cargo (lista com os 10 cargos), reputação, ARC (Anomalia, Realidade e Competência escolhidas em listas de 9 opções, com triângulos que levam à aba correspondente), contadores de Méritos, Deméritos e Burnout, Gatilho de Realidade com contador de 4 marcas, Alívio de Burnout, Diretriz Primária, Comportamentos Sancionados e as Garantias de Qualidade (9 Qualidades, cada uma com máximo e triângulos marcáveis) |
 | **Equilíbrio** | Os três medidores (Competência, Realidade, Anomalia) com 30 caixas e os códigos de cada caixa, contadores de MVP e Regime Probatório, e indicação aproximada do cargo pela posição em Competência |
 | **Habilidades** | Cartões de Habilidade de Anomalia (gatilho, qualidade, sucesso, falha, efeito especial, Praticada, linhas P e R). Três cartões iniciais, com opção de adicionar mais |
 | **Requisições** | Cartões de Requisições e Benefícios (nome, página/código, efeito). Seis iniciais, com opção de adicionar mais |
@@ -62,6 +62,9 @@ Ação do usuário  →  atualiza o objeto "state"  →  paint() redesenha a tel
 - **Importação segura.** A função `normalizar()` mescla o JSON recebido com uma ficha vazia, preenchendo campos que faltam e descartando o que não pertence à ficha.
 - **Versão dos dados.** O campo `versao` permite migrar fichas antigas quando o formato mudar.
 
+- **Automação por escolha de ARC.** Ao escolher uma Anomalia, a ficha preenche as 3 primeiras Habilidades; ao escolher uma Realidade, preenche Gatilho, Alívio de Burnout e o nome do contador de 4 marcas; ao escolher uma Competência, preenche a Diretriz Primária e os Comportamentos Sancionados. Ao trocar de opção, só é substituído o texto que veio da opção anterior: o que a pessoa escreveu por conta própria é preservado.
+- **Links internos.** Cada aba tem um endereço (`#hab`, `#rel`, `#req`...), então os triângulos A, R e C levam a Habilidades, Relacionamentos e Requisições, e o botão "voltar" do navegador funciona entre abas.
+
 ### Estrutura atual
 
 | Arquivo | Função |
@@ -69,6 +72,7 @@ Ação do usuário  →  atualiza o objeto "state"  →  paint() redesenha a tel
 | `index.html` | Estrutura da página |
 | `style.css` | Estilos e layout de impressão |
 | `app.js` | Dados, renderização, eventos, LocalStorage e importação/exportação |
+| `arc-dados.js` | Nomes e textos das 9 Anomalias, 9 Realidades e 9 Competências usados pela automação |
 
 ---
 
