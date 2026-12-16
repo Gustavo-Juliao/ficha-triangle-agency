@@ -6,7 +6,8 @@
    ANOMALIA     → preenche as 3 primeiras Habilidades (aba Habilidades)
    REALIDADE    → preenche Gatilho de Realidade, Alívio de Burnout e o
                   nome do contador de 4 marcas ("contagem")
-   COMPETÊNCIA  → preenche Diretriz Primária e os 3 Comportamentos Sancionados
+   COMPETÊNCIA  → preenche Diretriz Primária, os 3 Comportamentos Sancionados e a
+                  Requisição Inicial (1ª linha da aba Requisições)
 
    Os textos abaixo são RESUMOS curtos, escritos para caber na ficha, a
    partir do guia "Atributo ARC" do livro. Eles NÃO substituem as regras:
@@ -368,50 +369,60 @@ window.ARC_DADOS = {
   ],
 
   /* ---------- 9 COMPETÊNCIAS ----------
-     diretriz = condição que gera 1 Demérito (a ficha já diz "recebe 1 Demérito se:") */
+     diretriz = condição que gera 1 Demérito (a ficha já diz "recebe 1 Demérito se:")
+     requisicao = Requisição Inicial: vai para a primeira linha da aba Requisições */
   competencia: [
     {
       id: "rp", nome: "RP (Relações Públicas)",
+      requisicao: { nome: "Da Prensa à Imprensa", efeito: "Prensa tipográfica antiga numa sala de recreação da sede. Uma vez por missão: imprima uma história e ela é publicada na hora em todos os principais veículos locais. Fora do escritório, envie a matéria a colegas do departamento para passarem pela prensa." },
       diretriz: "Mentir. (Seja totalmente transparente.)",
       comportamentos: ["Criar uma distração", "Dar uma ótima desculpa", "Garantir que ninguém volte a falar do assunto"]
     },
     {
       id: "pd", nome: "P&D (Pesquisa e Desenvolvimento)",
+      requisicao: { nome: "Patinho de Borracha", efeito: "Uma vez por missão, descreva um desfecho ao patinho: o GM informa os 3 passos para alcançá-lo e qualquer desfecho se torna possível, por mais improvável. Perguntar sobre Anomalias o derrete numa gosma inútil." },
       diretriz: "Fazer a mesma coisa duas vezes. (Abaixo o velho.)",
       comportamentos: ["Descobrir o que alguém realmente precisa", "Reinventar a roda", "Mudar a vida de alguém de vez"]
     },
     {
       id: "barista", nome: "Barista",
+      requisicao: { nome: "Copo de Shot Triplo", efeito: "Uma vez por missão, ao tirar um espresso nesse copo em qualquer máquina, a dose despejada na boca de um cadáver o revive por 10 minutos. O corpo ressuscitado não aguenta nenhum Ferimento." },
       diretriz: "Dizer corretamente o nome de alguém. (Mantenha o clima animado.)",
       comportamentos: ["Fazer alguém se sentir bem-vindo", "Exibir conhecimento especializado", "Animar o ambiente"]
     },
     {
       id: "ceo", nome: "CEO",
+      requisicao: { nome: "Conta de Despesas", efeito: "Uma vez por missão, registre no livro-razão que a Agência comprou um item específico: ele vira propriedade da Agência e você o usa nesta missão; depois, a Agência decide o destino dele." },
       diretriz: "Acatar uma ordem. (Mantenha a hierarquia.)",
       comportamentos: ["Fazer alguém fazer o que você quer", "Aproveitar uma das melhores coisas da vida", "Fazer um sacrifício necessário"]
     },
     {
       id: "estagiario", nome: "Estagiário",
+      requisicao: { nome: "Crachá Herdado", efeito: "Pacote infinito de crachás em branco. Uma vez por missão, escreva no crachá o nome de alguém que conheceu hoje e use-o: todos, exceto outros Agentes, o tratam como essa pessoa enquanto você mantiver o crachá." },
       diretriz: "Recusar uma solicitação. (Eles não pediriam se não fosse importante.)",
       comportamentos: ["Falhar com confiança", "Passar vergonha pelo bem dos outros", "Fazer algo parar bruscamente"]
     },
     {
       id: "coveiro", nome: "Coveiro",
+      requisicao: { nome: "O Caixão de Drácula", efeito: "Uma vez por missão, exume o caixão e coloque nele algo que caiba. Ao devolvê-lo à terra, o que estava dentro nunca existiu: as lembranças somem e seus efeitos no mundo são atribuídos a outras fontes." },
       diretriz: "Tocar em algo vivo. (Não suje mãos inocentes.)",
       comportamentos: ["Desenterrar podres alheios", "Limpar uma bagunça", "Enterrar um problema"]
     },
     {
       id: "recepcao", nome: "Recepção",
+      requisicao: { nome: "Circuito Moebius de TV", efeito: "Uma vez por missão, use um dispositivo conectado à internet para ver uma das TVs da sala infinita: até 30 minutos de filmagem de qualquer momento de um local que você visitou hoje." },
       diretriz: "Escolha uma: sentar-se, ou deixar uma pergunta sem resposta. (Permaneça sempre vigilante.)",
       comportamentos: ["Interrogar alguém", "Confiscar bens", "Fechar uma porta para sempre"]
     },
     {
       id: "atendimento", nome: "Atendimento",
+      requisicao: { nome: "Músicas de Espera, Vol. 1", efeito: "Uma vez por missão, aperte play: você e os aliados próximos vão para uma sala de espera totalmente segura por até 1 hora. Ao voltar, todos se posicionam onde quiserem no recinto de antes, e nenhum tempo passou ao redor." },
       diretriz: "Dar uma má notícia. (Nunca diga “infelizmente”.)",
       comportamentos: ["Ajudar alguém a desabafar", "Assumir a culpa por algo que não fez", "Levar alguém a um destino inesperado"]
     },
     {
       id: "palhaco", nome: "Palhaço",
+      requisicao: { nome: "O Chapéu do Bobo", efeito: "Uma vez por missão, use o chapéu: por 1 minuto tudo o que você fizer provoca risos e alegria, seja qual for a ação. Depois, os mundanos se lembram com carinho de tudo; isso não protege de quem presenciar as consequências." },
       diretriz: "Falar sobre sentimentos. (Faça com que continuem rindo.)",
       comportamentos: ["Animar a festa", "Revelar uma verdade embaraçosa", "Exigir um sorriso"]
     }

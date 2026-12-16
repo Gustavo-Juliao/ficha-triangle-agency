@@ -367,6 +367,9 @@ function alvosArc(tipo, id) {
   } else if (tipo === "competencia") {
     m["txt.diretriz"] = o.diretriz || "";
     [0, 1, 2].forEach(j => { m[`txt.comp.${j}`] = (o.comportamentos || [])[j] || ""; });
+    // Requisição Inicial: primeira linha da aba Requisições
+    m["requisicoes.0.nome"] = (o.requisicao && o.requisicao.nome) || "";
+    m["requisicoes.0.efeito"] = (o.requisicao && o.requisicao.efeito) || "";
   }
   return m;
 }
