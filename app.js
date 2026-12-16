@@ -355,7 +355,11 @@ function alvosArc(tipo, id) {
       ["nome","gatilho","qualidade","sucesso","falha","especial","p","pagina"].forEach(c => {
         if (h[c] !== undefined) m[`habilidades.${i}.${c}`] = h[c];
       });
-      (h.r || []).slice(0, 2).forEach((t, j) => { m[`habilidades.${i}.r.${j}.t`] = t; });
+      // respostas: texto simples ou {t: texto, n: código da caixa}
+      (h.r || []).slice(0, 2).forEach((r, j) => {
+        m[`habilidades.${i}.r.${j}.t`] = typeof r === "string" ? r : (r.t || "");
+        m[`habilidades.${i}.r.${j}.n`] = typeof r === "string" ? "" : (r.n || "");
+      });
     });
   } else if (tipo === "realidade") {
     m["txt.gatilho"] = o.gatilho || "";
@@ -363,6 +367,9 @@ function alvosArc(tipo, id) {
   } else if (tipo === "competencia") {
     m["txt.diretriz"] = o.diretriz || "";
     [0, 1, 2].forEach(j => { m[`txt.comp.${j}`] = (o.comportamentos || [])[j] || ""; });
+    // Requisição Inicial: primeira linha da aba Requisições
+    m["requisicoes.0.nome"] = (o.requisicao && o.requisicao.nome) || "";
+    m["requisicoes.0.efeito"] = (o.requisicao && o.requisicao.efeito) || "";
   }
   return m;
 }
