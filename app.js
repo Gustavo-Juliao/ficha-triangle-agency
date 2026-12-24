@@ -16,6 +16,14 @@ const CODES = {
 const CARGOS = [[1,"Estagiário"],[3,"Associado"],[6,"Associado Sênior"],[9,"Diretor Assistente"],[12,"Diretor"],
   [16,"Diretor Regional"],[19,"Vice-Presidente"],[22,"Vice-Presidente Sênior"],[25,"Vice-Presidente Executivo"],[28,"Presidente"]];
 
+/* Reputação na Agência: frase conforme os Deméritos (10 ou mais = última) */
+const REPUTACAO = [
+  "Boa reputação", "Precisa melhorar", "Precisa de sérias melhorias", "“Aquele” funcionário",
+  "Sozinho no almoço", "Alvo de agressividade passiva", "Desconvidado para as festas",
+  "Esperávamos tanto do senhor", "Ainda há tempo de mudar", "Por favor, não faça isso",
+  "ACESSO À SALA DE FROZEN YOGURT REVOGADO"
+];
+const reputacaoPara = d => REPUTACAO[Math.min(Math.max(Math.floor(Number(d)) || 0, 0), 10)];
 const CARGO_OPCOES = CARGOS.map(c => c[1]);
 
 // Dados de Anomalia/Realidade/Competência: vêm de arc-dados.js
@@ -51,10 +59,10 @@ function novo() {
   BV_PERGUNTAS.forEach(([k]) => bv[k] = "");
   return {
     versao: 1,
-    basico: {nome:"",pronomes:"",cargo:"",reputacao:""},
+    basico: {nome:"",pronomes:"",cargo:""},
     arc: {anomalia:"",realidade:"",competencia:""},
     cont: {meritos:0,demeritos:0,burnout:0},
-    txt: {gatilho:"",alivio:"",diretriz:"",comp:["","",""],contagem:0},
+    txt: {gatilho:"",alivio:"",diretriz:"",comp:["","",""],compOk:[false,false,false],contagem:0},
     garantias: QUALIDADES.map(() => ({valor:0,max:0})),
     eq: {mvp:0,probatorio:0,competencia:0,realidade:0,anomalia:0},
     habilidades: rep(MIN.habilidades, F.habilidades),
@@ -167,7 +175,7 @@ function secFicha() {
       ${fld("basico.nome","Nome do Personagem")}
       ${fld("basico.pronomes","Pronomes")}
       ${sel("basico.cargo","Cargo na Agência",CARGO_OPCOES)}
-      ${fld("basico.reputacao","Reputação na Agência")}
+      <div class="fld"><span>Reputação na Agência</span><output id="reputacao-txt" class="rep"></output></div>
     </div>
     <div class="card">
       ${arcRow("a","A","anomalia","Anomalia","hab","Habilidades de Anomalia")}
@@ -192,7 +200,12 @@ function secFicha() {
       <div class="rule c"><h3>▶ Diretriz Primária</h3><p class="hint">Recebe 1 Demérito se:</p>
         <textarea rows="4" data-k="txt.diretriz"></textarea></div>
       <div class="rule c"><h3>▶ Comportamentos Sancionados</h3><p class="hint">Recebe 1 Mérito ao fazer uma destas coisas (os 3 numa só missão: 3 Méritos adicionais).</p>
-        ${[0,1,2].map(i => `<input type="text" data-k="txt.comp.${i}" style="margin-bottom:.4rem" placeholder="Comportamento ${i + 1}">`).join("")}</div>
+        ${[0,1,2].map(i => `<div class="comp-row">
+          <button type="button" class="comp-btn" data-act="comp" data-idx="${i}" title="Registrar: +1 Mérito" aria-label="Registrar comportamento ${i + 1}: +1 Mérito">+1</button>
+          <input type="text" data-k="txt.comp.${i}" placeholder="Comportamento ${i + 1}">
+          <input type="checkbox" class="comp-ok" data-k="txt.compOk.${i}" disabled aria-label="Comportamento ${i + 1} realizado nesta missão">
+        </div>`).join("")}
+        <button type="button" class="comp-reset" data-act="comp-reset" title="Desmarca as 3 checkboxes (não altera os Méritos)">Nova missão</button></div>
     </div>
     <div class="card c">
       <h3>Garantias de Qualidade</h3>
@@ -336,6 +349,8 @@ function paint() {
   set("#pos-competencia", `${c}/30 · faixa aprox.: ${cargoPara(c)}`);
   set("#pos-realidade", `${r}/30`);
   set("#pos-anomalia", `${a}/30`);
+  const rep = $("#reputacao-txt");
+  if (rep) rep.textContent = reputacaoPara(state.cont.demeritos);
   const rotulo = $("#contagem-label");
   if (rotulo) {
     const re = opcaoArc("realidade", state.arc.realidade);
@@ -415,6 +430,21 @@ document.addEventListener("click", e => {
     const w = box.closest("[data-k]");
     const i = +box.dataset.i, cur = getP(state, w.dataset.k) || 0;
     setP(state, w.dataset.k, cur === i ? i - 1 : i);
+    paint(); salvar(); return;
+  }
+
+  if (e.target.closest("[data-act='comp-reset']")) {
+    state.txt.compOk = [false, false, false];   // novo trio possível; Méritos não mudam
+    paint(); salvar(); return;
+  }
+
+  const comp = e.target.closest("[data-act='comp']");
+  if (comp) {
+    const i = +comp.dataset.idx, antes = state.txt.compOk.every(Boolean);
+    state.cont.meritos = (Number(state.cont.meritos) || 0) + 1;
+    state.txt.compOk[i] = true;
+    // os 3 comportamentos numa só missão: +3 Méritos adicionais (uma vez, ao fechar o trio)
+    if (!antes && state.txt.compOk.every(Boolean)) state.cont.meritos += 3;
     paint(); salvar(); return;
   }
 

@@ -127,3 +127,14 @@ input:focus,textarea:focus,select:focus{outline:2px solid #8b7fd0;outline-offset
   .card,.counter{break-inside:avoid}
   button.item-del,.add{display:none}
 }
+
+/* Reputação (somente leitura, muda com os Deméritos) */
+.rep{display:block;padding:.45rem .6rem;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-weight:600;min-height:2.2rem}
+/* Comportamentos Sancionados: botão +1 · texto · checkbox travada */
+.comp-row{display:grid;grid-template-columns:2.6rem 1fr 1.4rem;gap:.5rem;align-items:center;margin-bottom:.4rem}
+.comp-btn{padding:.35rem 0;border:1px solid var(--c);border-radius:6px;background:var(--c-soft);color:var(--c);font-weight:700;cursor:pointer}
+.comp-btn:hover{background:var(--c);color:#fff}
+.comp-btn:focus-visible{outline:2px solid var(--c);outline-offset:2px}
+.comp-ok{width:1.2rem;height:1.2rem;accent-color:var(--c);pointer-events:none}
+.comp-reset{margin-top:.2rem;padding:.3rem .7rem;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--muted);font-size:.85rem;cursor:pointer}
+.comp-reset:hover{border-color:var(--c);color:var(--c)}
