@@ -22,7 +22,7 @@ button,.btn{font:inherit;font-size:.85rem;border:1px solid var(--line);backgroun
 button:hover,.btn:hover{background:#efedf6}
 .topbar .danger{border-color:#e48b94;color:#8d1621}
 
-main{max-width:1100px;margin:0 auto;padding:1rem}
+main{max-width:1100px;margin:0 auto;padding:1rem;position:relative}
 .panel{display:none}
 .panel.show{display:block}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
@@ -176,3 +176,20 @@ input:focus,textarea:focus,select:focus{outline:2px solid #8b7fd0;outline-offset
 .seg.num button.on{background:var(--r-soft);border-color:var(--r);border-width:2.5px}
 /* O número 3 é sempre vermelho */
 .tres{color:var(--tres)!important;font-weight:700}
+
+/* Camada espelho dos campos (3 vermelho dentro do texto digitado) */
+.hl{position:relative;z-index:1;background:transparent!important;color:transparent!important;-webkit-text-fill-color:transparent;caret-color:var(--ink)}
+.hl::placeholder{color:transparent;-webkit-text-fill-color:transparent}
+.hl::selection{background:rgba(139,127,208,.35);color:transparent;-webkit-text-fill-color:transparent}
+.hl.hl-off{color:var(--ink)!important;-webkit-text-fill-color:var(--ink)}
+.espelho{position:absolute;z-index:0;display:none;align-items:center;box-sizing:border-box;border-style:solid;border-color:transparent;
+  pointer-events:none;overflow:hidden;scrollbar-color:transparent transparent}
+.espelho::-webkit-scrollbar-thumb,.espelho::-webkit-scrollbar-track{background:transparent}
+.esp-txt{white-space:pre}
+.espelho.multi{align-items:stretch}
+.espelho.multi .esp-txt{white-space:pre-wrap;overflow-wrap:break-word}
+.esp-txt.ph{color:var(--muted)}
+.espelho .tres{font-weight:inherit!important}   /* negrito mudaria a largura e desalinharia o cursor */
+/* Sem as setinhas dos campos numéricos: elas deslocavam o texto e o espelho não acompanhava */
+input[type=number]{-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}

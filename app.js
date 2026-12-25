@@ -348,21 +348,83 @@ function cargoPara(n) {
 function pintarTres() {
   const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {acceptNode(n) {
     const p = n.parentElement;
-    if (!p || p.closest("script,style,textarea,option,select,.tres")) return NodeFilter.FILTER_REJECT;
-    return /(?<!\d)3(?!\d)/.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+    if (!p || p.closest("script,style,textarea,option,select,.tres,.espelho")) return NodeFilter.FILTER_REJECT;
+    return n.nodeValue.includes("3") ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
   }});
   const alvo = [];
   while (w.nextNode()) alvo.push(w.currentNode);
   for (const n of alvo) {
     const frag = document.createDocumentFragment();
-    n.nodeValue.split(/(?<!\d)(3)(?!\d)/).forEach((parte, i) => {
-      if (i % 2) { const s = document.createElement("span"); s.className = "tres"; s.textContent = "3"; frag.append(s); }
-      else if (parte) frag.append(parte);
-    });
+    n.nodeValue.split("3").forEach((parte, i) => { if (i) frag.append(tresSpan()); if (parte) frag.append(parte); });
     n.replaceWith(frag);
   }
-  $$("input[data-k]").forEach(el => { if (el.type !== "checkbox") el.classList.toggle("tres", el.value.trim() === "3"); });
 }
+const tresSpan = () => { const s = document.createElement("span"); s.className = "tres"; s.textContent = "3"; return s; };
+
+/* ===== O 3 vermelho dentro de campos editáveis =====
+   Um campo só tem uma cor de texto. Então cada campo ganha uma "camada espelho" atrás dele, com o
+   mesmo texto e os 3 em vermelho; o texto do próprio campo fica transparente (o cursor continua). */
+const COPIAR = ["color","backgroundColor","fontFamily","fontSize","fontWeight","fontStyle","lineHeight","letterSpacing","wordSpacing",
+  "textAlign","textIndent","textTransform","paddingTop","paddingRight","paddingBottom","paddingLeft",
+  "borderTopWidth","borderRightWidth","borderBottomWidth","borderLeftWidth","borderRadius"];
+const espelhos = new Map();   // campo -> {m: camada, txt: span do texto, ultimo: último conteúdo desenhado}
+const ehCampoTexto = el => el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && (el.type === "text" || el.type === "number"));
+const roEspelhos = new ResizeObserver(() => posicionarEspelhos());
+
+function ativarRealce() {
+  $$("[data-k]").forEach(f => {
+    if (!ehCampoTexto(f) || espelhos.has(f)) return;
+    const cs = getComputedStyle(f), m = document.createElement("div"), txt = document.createElement("span"), multi = f.tagName === "TEXTAREA";
+    COPIAR.forEach(p => { m.style[p] = cs[p]; });
+    m.className = "espelho" + (multi ? " multi" : "");
+    m.setAttribute("aria-hidden", "true");
+    if (!multi) m.style.justifyContent = {center: "center", right: "flex-end", end: "flex-end"}[cs.textAlign] || "flex-start";
+    txt.className = "esp-txt"; m.append(txt);
+    f.before(m); f.classList.add("hl");
+    espelhos.set(f, {m, txt, multi, ultimo: null});
+    roEspelhos.observe(f);
+  });
+  for (const f of espelhos.keys()) if (!f.isConnected) { espelhos.delete(f); roEspelhos.unobserve(f); }
+}
+function realcarTexto() {
+  for (const [f, e] of espelhos) {
+    const cru = f.type === "number" && f.validity.badInput;   // ex.: "1e" digitado: o valor ainda não existe
+    f.classList.toggle("hl-off", cru);
+    const vazio = f.value === "", texto = vazio ? (f.getAttribute("placeholder") || "") : f.value;
+    const chave = (vazio ? "p:" : "v:") + texto;
+    if (e.ultimo === chave) continue;
+    e.ultimo = chave;
+    e.txt.classList.toggle("ph", vazio);
+    e.txt.replaceChildren();
+    texto.split("3").forEach((parte, i) => { if (i) e.txt.append(tresSpan()); if (parte) e.txt.append(parte); });
+    e.txt.append("\u200b");   // mantém a última linha vazia de um textarea
+  }
+}
+function posicionarEspelhos() {
+  const lidos = [];   // lê tudo primeiro e escreve depois (uma só medição de layout)
+  for (const [f, e] of espelhos) {
+    const op = f.isConnected ? f.offsetParent : null, vis = op !== null && f.offsetWidth > 0;
+    let l = 0, tp = 0, w = 0, h = 0;
+    if (vis) {   // posição exata (com frações), relativa à borda interna do ancestral posicionado
+      const r = f.getBoundingClientRect(), o = op.getBoundingClientRect();
+      l = r.left - o.left - op.clientLeft + op.scrollLeft; tp = r.top - o.top - op.clientTop + op.scrollTop; w = r.width; h = r.height;
+    }
+    lidos.push([e, vis, l, tp, w, h, vis && f.scrollHeight > f.clientHeight + 1, f.scrollTop, f.scrollLeft]);
+  }
+  for (const [e, vis, l, t, w, h, rola, st, sl] of lidos) {
+    if (!vis) { e.m.style.display = "none"; continue; }
+    Object.assign(e.m.style, {display: e.multi ? "block" : "flex", left: l + "px", top: t + "px", width: w + "px", height: h + "px",
+      overflowY: e.multi && rola ? "scroll" : "hidden"});
+    e.m.scrollTop = st; e.m.scrollLeft = sl;
+  }
+}
+function sincronizarRolagem(f) {
+  const e = espelhos.get(f);
+  if (e) { e.m.scrollTop = f.scrollTop; e.m.scrollLeft = f.scrollLeft; }
+}
+document.addEventListener("scroll", ev => sincronizarRolagem(ev.target), true);
+document.addEventListener("selectionchange", () => sincronizarRolagem(document.activeElement));
+window.addEventListener("resize", posicionarEspelhos);
 
 function paint() {
   $$("[data-k]").forEach(el => {
@@ -403,6 +465,8 @@ function paint() {
   const foto = $("#foto");
   if (foto) { foto.hidden = !state.boasVindas.foto; if (state.boasVindas.foto) foto.src = state.boasVindas.foto; }
   pintarTres();
+  ativarRealce(); realcarTexto(); posicionarEspelhos();
+  sincronizarRolagem(document.activeElement);
 }
 
 /* ============ Automação de Anomalia / Realidade / Competência ============ */
