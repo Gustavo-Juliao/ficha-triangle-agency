@@ -135,6 +135,22 @@ input:focus,textarea:focus,select:focus{outline:2px solid #8b7fd0;outline-offset
 .comp-btn{padding:.35rem 0;border:1px solid var(--c);border-radius:6px;background:var(--c-soft);color:var(--c);font-weight:700;cursor:pointer}
 .comp-btn:hover{background:var(--c);color:#fff}
 .comp-btn:focus-visible{outline:2px solid var(--c);outline-offset:2px}
-.comp-ok{width:1.2rem;height:1.2rem;accent-color:var(--c);pointer-events:none}
-.comp-reset{margin-top:.2rem;padding:.3rem .7rem;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--muted);font-size:.85rem;cursor:pointer}
-.comp-reset:hover{border-color:var(--c);color:var(--c)}
+.comp-ok{width:1.2rem;height:1.2rem;accent-color:var(--c);cursor:pointer}
+
+/* Polaroid do personagem (visual provisório; refinar depois) */
+.pol{--w:220px;width:var(--w);margin:0 auto 1rem;transform:rotate(-2deg)}
+.pol.sm{--w:84px;float:right;margin:0 0 .6rem 1rem;transform:rotate(2deg)}
+.pol-btn{display:block;width:100%;padding:calc(var(--w)*.05) calc(var(--w)*.05) 0;border:1px solid #d8d3c4;border-radius:2px;background:#fff;box-shadow:0 3px 10px rgba(42,26,74,.25);cursor:pointer;font:inherit;color:inherit}
+.pol-btn:hover{background:#fff;box-shadow:0 5px 14px rgba(42,26,74,.35)}
+.pol-btn:focus-visible{outline:2px solid var(--a);outline-offset:3px}
+.pol-img{display:block;width:100%;aspect-ratio:1;object-fit:cover;background:#e9e6f2}
+.pol-nome{display:block;padding:calc(var(--w)*.04) 0;min-height:calc(var(--w)*.2);line-height:calc(var(--w)*.12);text-align:center;font-family:"Segoe Print","Bradley Hand","Noteworthy","Comic Sans MS","Marker Felt",cursive;font-size:calc(var(--w)*.085);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pol-nome.vazio{color:var(--muted)}
+.panel::after{content:"";display:block;clear:both}
+.modal{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(20,10,40,.6)}
+.modal[hidden]{display:none}
+.modal-box{background:var(--card);padding:1.5rem;border-radius:12px;display:flex;flex-direction:column;align-items:center;gap:1rem;max-width:92vw}
+.modal-box .pol{--w:min(320px,70vw);margin:0}
+.modal-box .pol-btn{cursor:default}
+.modal-actions{display:flex;gap:.6rem}
+@media print{.pol.sm,.modal{display:none!important}}
