@@ -192,19 +192,20 @@ function secFicha() {
 
   <div class="grid2">
     <div>
-      <div class="rule r"><h3>▶ Gatilho de Realidade</h3><p class="hint">O Mestre pode ativar gastando 3 de Caos.</p>
+      <div class="rule r"><h3>▶ Gatilho de Realidade</h3><p class="hint">O GM pode ativar isso gastando 3 de Caos.</p>
         <textarea rows="4" data-k="txt.gatilho"></textarea>
         <div class="contagem"><strong id="contagem-label">Contagem</strong>${seg("txt.contagem", 4, "circ")}</div></div>
-      <div class="rule r"><h3>▶ Alívio de Burnout</h3><p class="hint">Marque para ver se consegue cancelar o Burnout.</p>
+      <div class="rule r"><h3>▶ Alívio de Burnout</h3><p class="hint">Marque isto para ver se o senhor consegue cancelar seu Burnout.</p>
         <textarea rows="4" data-k="txt.alivio"></textarea></div>
-      <div class="rule c"><h3>▶ Diretriz Primária</h3><p class="hint">Recebe 1 Demérito se:</p>
+      <div class="rule c"><h3>▶ Diretriz Primária</h3><p class="hint">O senhor recebe 1 Demérito se:</p>
         <textarea rows="4" data-k="txt.diretriz"></textarea></div>
-      <div class="rule c"><h3>▶ Comportamentos Sancionados</h3><p class="hint">Recebe 1 Mérito ao fazer uma destas coisas (os 3 numa só missão: 3 Méritos adicionais).</p>
+      <div class="rule c"><h3>▶ Comportamentos Sancionados</h3><p class="hint">O senhor recebe 1 Mérito ao fazer uma destas coisas:</p>
         ${[0,1,2].map(i => `<div class="comp-row">
           <button type="button" class="comp-btn" data-act="comp" data-idx="${i}" title="Registrar: +1 Mérito" aria-label="Registrar comportamento ${i + 1}: +1 Mérito">+1</button>
           <input type="text" data-k="txt.comp.${i}" placeholder="Comportamento ${i + 1}">
           <input type="checkbox" class="comp-ok" data-k="txt.compOk.${i}" disabled aria-label="Comportamento ${i + 1} realizado nesta missão">
         </div>`).join("")}
+        <p class="hint">Se o senhor fizer os 3 em uma única missão, receberá 3 Méritos adicionais.</p>
         <button type="button" class="comp-reset" data-act="comp-reset" title="Desmarca as 3 checkboxes (não altera os Méritos)">Nova missão</button></div>
     </div>
     <div class="card c">
