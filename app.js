@@ -24,7 +24,8 @@ const REPUTACAO = [
   "ACESSO À SALA DE FROZEN YOGURT REVOGADO"
 ];
 const reputacaoPara = (d, desligado) => desligado ? "DESLIGADO" :  REPUTACAO[Math.min(Math.max(Math.floor(Number(d)) || 0, 0), 10)];
-const TROQUE_GATILHO = "Troque o gatilho de realidade";
+const TROQUE_GATILHO = "Escolha uma nova Realidade";
+const TROQUE_GATILHO_ANTIGO = "Troque o gatilho de realidade";   // texto da versão anterior (só para migrar fichas)
 // Foto padrão (silhueta) enquanto a pessoa não escolhe uma imagem
 const FOTO_PADRAO = "data:image/svg+xml;utf8," + encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#e9e6f2"/>' +
@@ -103,7 +104,7 @@ function merge(base, d) {
 function normalizar(dados) {
   const s = merge(novo(), dados);
   for (const l of Object.keys(F)) s[l] = s[l].map(it => merge(F[l](), it));
-  if (s.txt.gatilho === TROQUE_GATILHO) s.txt.gatilho = "";   // versão anterior trocava o texto pelo aviso
+  if (s.txt.gatilho === TROQUE_GATILHO_ANTIGO || s.txt.gatilho === TROQUE_GATILHO) s.txt.gatilho = "";   // versão anterior trocava o texto pelo aviso
   if (s.txt.contagem >= 4) s.txt.esgotado = true;
   s.medidores = s.medidores.map(m => merge(mk(15), m));
   s.contadores = s.contadores.map(c => merge({nome:"",max:"",valor:0}, c));
