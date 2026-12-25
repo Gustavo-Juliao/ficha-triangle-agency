@@ -24,6 +24,12 @@ const REPUTACAO = [
   "ACESSO À SALA DE FROZEN YOGURT REVOGADO"
 ];
 const reputacaoPara = d => REPUTACAO[Math.min(Math.max(Math.floor(Number(d)) || 0, 0), 10)];
+const TROQUE_GATILHO = "Troque o gatilho de realidade";
+// Foto padrão (silhueta) enquanto a pessoa não escolhe uma imagem
+const FOTO_PADRAO = "data:image/svg+xml;utf8," + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#e9e6f2"/>' +
+  '<circle cx="50" cy="38" r="16" fill="#7a7391"/><path d="M20 86c0-17 13-27 30-27s30 10 30 27z" fill="#7a7391"/></svg>');
+const polaroid = tam => `<div class="pol ${tam}"><button type="button" class="pol-btn" data-act="pol-open" title="Clique para ver ou trocar a foto" aria-label="Foto do personagem: ver ou trocar"><img class="pol-img" alt=""><span class="pol-nome"></span></button></div>`;
 const CARGO_OPCOES = CARGOS.map(c => c[1]);
 
 // Dados de Anomalia/Realidade/Competência: vêm de arc-dados.js
@@ -172,7 +178,8 @@ function secFicha() {
   return `
   <div class="grid2">
     <div class="card">
-      ${fld("basico.nome","Nome do Personagem")}
+      ${polaroid("lg")}
+      ${fld("basico.nome","Nome do Personagem",'placeholder="Insira seu nome"')}
       ${fld("basico.pronomes","Pronomes")}
       ${sel("basico.cargo","Cargo na Agência",CARGO_OPCOES)}
       <div class="fld"><span>Reputação na Agência</span><output id="reputacao-txt" class="rep"></output></div>
@@ -203,10 +210,10 @@ function secFicha() {
         ${[0,1,2].map(i => `<div class="comp-row">
           <button type="button" class="comp-btn" data-act="comp" data-idx="${i}" title="Registrar: +1 Mérito" aria-label="Registrar comportamento ${i + 1}: +1 Mérito">+1</button>
           <input type="text" data-k="txt.comp.${i}" placeholder="Comportamento ${i + 1}">
-          <input type="checkbox" class="comp-ok" data-k="txt.compOk.${i}" disabled aria-label="Comportamento ${i + 1} realizado nesta missão">
+          <input type="checkbox" class="comp-ok" data-k="txt.compOk.${i}" data-idx="${i}" title="Marcado pelo botão +1. Clique para desmarcar, se foi por engano" aria-label="Comportamento ${i + 1} realizado nesta missão">
         </div>`).join("")}
         <p class="hint">Se o senhor fizer os 3 em uma única missão, receberá 3 Méritos adicionais.</p>
-        <button type="button" class="comp-reset" data-act="comp-reset" title="Desmarca as 3 checkboxes (não altera os Méritos)">Nova missão</button></div>
+</div>
     </div>
     <div class="card c">
       <h3>Garantias de Qualidade</h3>
@@ -321,7 +328,7 @@ const BUILD = {ficha:secFicha, eq:secEq, hab:secHab, req:secReq, rel:secRel, med
 /* ============ Renderização ============ */
 function render() {
   $("#tabs").innerHTML = TABS.map(([id, nome]) => `<button type="button" data-tab="${id}" class="${id === tab ? "active" : ""}">${nome}</button>`).join("");
-  $("#app").innerHTML = TABS.map(([id]) => `<section class="panel ${id === tab ? "show" : ""}" id="tab-${id}">${BUILD[id]()}</section>`).join("");
+  $("#app").innerHTML = TABS.map(([id]) => `<section class="panel ${id === tab ? "show" : ""}" id="tab-${id}">${id === "ficha" ? "" : polaroid("sm")}${BUILD[id]()}</section>`).join("");
   paint();
 }
 
@@ -357,6 +364,9 @@ function paint() {
     const re = opcaoArc("realidade", state.arc.realidade);
     rotulo.textContent = (re && re.contagem) || "Contagem";
   }
+  const srcFoto = state.boasVindas.foto || FOTO_PADRAO, nomePol = state.basico.nome.trim();
+  $$(".pol-img").forEach(im => { if (im.getAttribute("src") !== srcFoto) im.src = srcFoto; });
+  $$(".pol-nome").forEach(n => { n.textContent = nomePol || "Insira seu nome"; n.classList.toggle("vazio", !nomePol); });
   const foto = $("#foto");
   if (foto) { foto.hidden = !state.boasVindas.foto; if (state.boasVindas.foto) foto.src = state.boasVindas.foto; }
 }
@@ -397,9 +407,18 @@ function aplicarArc(tipo, antes, depois) {
   const velho = alvosArc(tipo, antes), novo_ = alvosArc(tipo, depois);
   for (const caminho of new Set([...Object.keys(velho), ...Object.keys(novo_)])) {
     const atual = getP(state, caminho) ?? "";
-    if (atual === "" || atual === (velho[caminho] ?? "")) setP(state, caminho, novo_[caminho] ?? "");
+    if (atual === "" || atual === TROQUE_GATILHO || atual === (velho[caminho] ?? "")) setP(state, caminho, novo_[caminho] ?? "");
   }
 }
+
+// Contagem de Realidade completa (4/4): pede um novo gatilho e esvazia a Realidade do ARC
+function completarContagem() {
+  aplicarArc("realidade", state.arc.realidade, "");   // limpa gatilho/alívio que eram automáticos
+  state.arc.realidade = "";
+  state.txt.gatilho = TROQUE_GATILHO;
+}
+// Nova missão: reinicia o que vale só por missão (hoje, as checkboxes dos Comportamentos)
+function novaMissao() { state.txt.compOk = [false, false, false]; }
 
 /* ============ Navegação entre abas (link interno: #hab, #rel, #req...) ============ */
 function irPara(id) {
@@ -413,11 +432,12 @@ window.addEventListener("hashchange", () => {
 /* ============ Eventos ============ */
 document.addEventListener("input", e => {
   const t = e.target, k = t.dataset && t.dataset.k;
-  if (!k || t.type === "file") return;
+  if (!k || t.type === "file" || t.classList.contains("comp-ok")) return;
   const v = t.type === "checkbox" ? t.checked : t.type === "number" ? (t.value === "" ? 0 : Number(t.value)) : t.value;
   const antes = getP(state, k);
   setP(state, k, v);
   if (k.startsWith("arc.")) aplicarArc(k.slice(4), antes, v);
+  if (k === "arc.realidade" && v && state.txt.contagem >= 4) state.txt.contagem = 0;   // nova Realidade, contagem nova
   paint();
   salvar();
 });
@@ -429,15 +449,27 @@ document.addEventListener("click", e => {
   const box = e.target.closest("[data-i]");
   if (box) {
     const w = box.closest("[data-k]");
-    const i = +box.dataset.i, cur = getP(state, w.dataset.k) || 0;
-    setP(state, w.dataset.k, cur === i ? i - 1 : i);
+    const i = +box.dataset.i, cur = getP(state, w.dataset.k) || 0, novoV = cur === i ? i - 1 : i;
+    setP(state, w.dataset.k, novoV);
+    if (w.dataset.k === "txt.contagem" && novoV === 4 && cur !== 4) completarContagem();
     paint(); salvar(); return;
   }
 
-  if (e.target.closest("[data-act='comp-reset']")) {
-    state.txt.compOk = [false, false, false];   // novo trio possível; Méritos não mudam
-    paint(); salvar(); return;
+  const ok = e.target.closest(".comp-ok");
+  if (ok) {
+    const i = +ok.dataset.idx, completo = state.txt.compOk.every(Boolean);
+    if (state.txt.compOk[i]) {   // a checkbox só é marcada pelo botão +1; aqui só se desmarca
+      const perde = completo ? "1 Mérito e o bônus de 3 Méritos" : "1 Mérito";
+      if (confirm(`Desmarcar este comportamento?\n\nIsso desfaz o clique por engano e remove ${perde}.`)) {
+        state.txt.compOk[i] = false;
+        state.cont.meritos = Math.max(0, (Number(state.cont.meritos) || 0) - (completo ? 4 : 1));
+        salvar();
+      }
+    }
+    paint(); return;
   }
+  if (e.target.closest("[data-act='pol-open']")) { $("#pol-modal").hidden = false; $("#pol-modal [data-act='pol-close']").focus(); return; }
+  if (e.target.closest("[data-act='pol-close']") || e.target.id === "pol-modal") { $("#pol-modal").hidden = true; return; }
 
   const comp = e.target.closest("[data-act='comp']");
   if (comp) {
@@ -471,7 +503,8 @@ document.addEventListener("click", e => {
 
 // Foto: redimensiona para não estourar o LocalStorage
 document.addEventListener("change", e => {
-  if (e.target.id !== "foto-in" || !e.target.files[0]) return;
+  if (!["foto-in", "pol-in"].includes(e.target.id) || !e.target.files[0]) return;
+  $("#pol-modal").hidden = true;
   const img = new Image(), url = URL.createObjectURL(e.target.files[0]);
   img.onload = () => {
     const max = 400, s = Math.min(1, max / Math.max(img.width, img.height));
@@ -482,7 +515,9 @@ document.addEventListener("change", e => {
     URL.revokeObjectURL(url); paint(); salvar();
   };
   img.src = url;
+  e.target.value = "";
 });
+document.addEventListener("keydown", e => { if (e.key === "Escape") $("#pol-modal").hidden = true; });
 
 /* ============ Barra superior ============ */
 $("#btn-export").addEventListener("click", () => {
@@ -510,6 +545,7 @@ $("#file-import").addEventListener("change", e => {
 });
 
 $("#btn-print").addEventListener("click", () => window.print());
+$("#btn-mission").addEventListener("click", () => { novaMissao(); paint(); salvar(); });
 
 $("#btn-new").addEventListener("click", () => {
   if (confirm("Isso apaga a ficha atual. Exporte o JSON antes se quiser guardá-la. Continuar?")) {

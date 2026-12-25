@@ -15,10 +15,20 @@
       <button type="button" id="btn-export">Exportar JSON</button>
       <label class="btn">Importar JSON<input type="file" id="file-import" accept="application/json,.json" hidden></label>
       <button type="button" id="btn-print">Imprimir</button>
+      <button type="button" id="btn-mission" title="Reinicia o que vale só por missão (hoje: as marcações dos Comportamentos Sancionados). Não altera os Méritos.">Nova missão</button>
       <button type="button" id="btn-new" class="danger">Nova ficha</button>
     </div>
   </header>
   <main id="app"></main>
+  <div id="pol-modal" class="modal" hidden role="dialog" aria-modal="true" aria-label="Foto do personagem">
+    <div class="modal-box">
+      <div class="pol lg"><div class="pol-btn"><img class="pol-img" alt="Foto do personagem"><span class="pol-nome"></span></div></div>
+      <div class="modal-actions">
+        <label class="btn">Trocar imagem<input type="file" id="pol-in" accept="image/*" hidden></label>
+        <button type="button" data-act="pol-close">Sair</button>
+      </div>
+    </div>
+  </div>
   <script src="arc-dados.js"></script>
   <script src="app.js"></script>
 </body>
