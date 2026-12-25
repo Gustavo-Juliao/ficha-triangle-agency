@@ -22,8 +22,14 @@
   <main id="app"></main>
   <div id="pol-modal" class="modal" hidden role="dialog" aria-modal="true" aria-label="Foto do personagem">
     <div class="modal-box">
-      <div class="pol lg"><div class="pol-btn"><img class="pol-img" alt="Foto do personagem"><span class="pol-nome"></span></div></div>
+      <div id="pol-view" class="pol lg"><div class="pol-btn"><img class="pol-img" alt="Foto do personagem"><span class="pol-nome"></span></div></div>
+      <div id="pol-edit" class="crop-box" hidden>
+        <p class="hint">Arraste a imagem para enquadrar e use o controle (ou a rodinha do mouse) para ampliar.</p>
+        <canvas id="crop-cv" width="300" height="300" aria-label="Enquadramento da foto"></canvas>
+        <input type="range" id="crop-zoom" min="1" max="3" step="0.01" value="1" aria-label="Ampliar">
+      </div>
       <div class="modal-actions">
+        <button type="button" id="pol-confirm" data-act="pol-confirm" class="primary" hidden>Confirmar</button>
         <label class="btn">Trocar imagem<input type="file" id="pol-in" accept="image/*" hidden></label>
         <button type="button" data-act="pol-close">Sair</button>
       </div>
