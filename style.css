@@ -1,4 +1,5 @@
 :root{
+  --tres:#e0102a;
   --ink:#2a1a4a; --muted:#7a7391; --line:#c9c4d8; --bg:#f6f5fa; --card:#fff;
   --a:#0b4bbd; --a-soft:#e8eefb;
   --r:#e8a914; --r-soft:#fdf5df;
@@ -169,3 +170,9 @@ input:focus,textarea:focus,select:focus{outline:2px solid #8b7fd0;outline-offset
 .modal-actions .primary{background:var(--ink);color:#fff;border-color:var(--ink)}
 .modal-actions .primary:hover{background:#3d2a66}
 [hidden]{display:none!important}
+
+/* Quadrados numerados da contagem de Realidade */
+.seg.num button{width:2rem;height:2rem;border-radius:4px;font:700 .95rem/1 inherit;color:var(--ink);background:#fff}
+.seg.num button.on{background:var(--r-soft);border-color:var(--r);border-width:2.5px}
+/* O número 3 é sempre vermelho */
+.tres{color:var(--tres)!important;font-weight:700}

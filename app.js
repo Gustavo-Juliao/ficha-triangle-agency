@@ -149,7 +149,7 @@ const fld = (k, label, attrs = "") => `<label class="fld"><span>${label}</span><
 const num = (k, label) => `<label class="fld"><span>${label}</span><input type="number" min="0" data-k="${k}"></label>`;
 const area = (k, label, rows = 3) => `<label class="fld"><span>${label}</span><textarea rows="${rows}" data-k="${k}"></textarea></label>`;
 const seg = (k, n, cls = "") => `<div class="seg ${cls}" data-k="${k}" data-n="${n}">` +
-  rep(n, (_, i) => `<button type="button" data-i="${i + 1}" aria-label="${i + 1}"></button>`).join("") + `</div>`;
+  rep(n, (_, i) => `<button type="button" data-i="${i + 1}" aria-label="${i + 1}">${cls.includes("num") ? i + 1 : ""}</button>`).join("") + `</div>`;
 // Dropdown. "opcoes" aceita textos ou objetos {id, nome}. Se a ficha tiver um valor
 // que não está na lista (ficha antiga ou importada), ele é mantido como opção extra.
 const sel = (k, label, opcoes) => {
@@ -205,7 +205,7 @@ function secFicha() {
       <div class="rule r"><h3>▶ Gatilho de Realidade</h3><p class="hint">O GM pode ativar isso gastando 3 de Caos.</p>
         <textarea rows="4" data-k="txt.gatilho"></textarea>
         <div class="gatilho-fim" id="gatilho-fim" hidden><s></s> <b>${TROQUE_GATILHO}</b></div>
-        <div class="contagem"><strong id="contagem-label">Contagem</strong>${seg("txt.contagem", 4, "circ")}</div></div>
+        <div class="contagem"><strong id="contagem-label">Contagem</strong>${seg("txt.contagem", 4, "num")}</div></div>
       <div class="rule r"><h3>▶ Alívio de Burnout</h3><p class="hint">Marque isto para ver se o senhor consegue cancelar seu Burnout.</p>
         <textarea rows="4" data-k="txt.alivio"></textarea></div>
       <div class="rule c"><h3>▶ Diretriz Primária</h3><p class="hint">O senhor recebe 1 Demérito se:</p>
@@ -343,6 +343,27 @@ function cargoPara(n) {
   return c;
 }
 
+/* O número 3 aparece sempre em vermelho (texto fixo e dinâmico). Campos editáveis só
+   podem ter a cor trocada inteira, então ficam vermelhos quando o valor é exatamente 3. */
+function pintarTres() {
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {acceptNode(n) {
+    const p = n.parentElement;
+    if (!p || p.closest("script,style,textarea,option,select,.tres")) return NodeFilter.FILTER_REJECT;
+    return /(?<!\d)3(?!\d)/.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+  }});
+  const alvo = [];
+  while (w.nextNode()) alvo.push(w.currentNode);
+  for (const n of alvo) {
+    const frag = document.createDocumentFragment();
+    n.nodeValue.split(/(?<!\d)(3)(?!\d)/).forEach((parte, i) => {
+      if (i % 2) { const s = document.createElement("span"); s.className = "tres"; s.textContent = "3"; frag.append(s); }
+      else if (parte) frag.append(parte);
+    });
+    n.replaceWith(frag);
+  }
+  $$("input[data-k]").forEach(el => { if (el.type !== "checkbox") el.classList.toggle("tres", el.value.trim() === "3"); });
+}
+
 function paint() {
   $$("[data-k]").forEach(el => {
     const v = getP(state, el.dataset.k);
@@ -381,6 +402,7 @@ function paint() {
   $$(".pol-nome").forEach(n => { n.textContent = nomePol || "Insira seu nome"; n.classList.toggle("vazio", !nomePol); });
   const foto = $("#foto");
   if (foto) { foto.hidden = !state.boasVindas.foto; if (state.boasVindas.foto) foto.src = state.boasVindas.foto; }
+  pintarTres();
 }
 
 /* ============ Automação de Anomalia / Realidade / Competência ============ */
