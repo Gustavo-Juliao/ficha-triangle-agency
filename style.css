@@ -154,3 +154,18 @@ input:focus,textarea:focus,select:focus{outline:2px solid #8b7fd0;outline-offset
 .modal-box .pol-btn{cursor:default}
 .modal-actions{display:flex;gap:.6rem}
 @media print{.pol.sm,.modal{display:none!important}}
+
+/* Gatilho esgotado, contagem travada, Desligado, editor de enquadramento (visual provisório) */
+.gatilho-fim{min-height:5.5rem;padding:.5rem .6rem;border:1px solid var(--line);border-radius:6px;background:var(--bg);white-space:pre-wrap}
+.gatilho-fim s{color:var(--muted)}
+.gatilho-fim b{display:block;margin-top:.3rem;color:var(--c)}
+.gatilho-fim[hidden],textarea[hidden]{display:none}
+.seg.locked button{cursor:not-allowed}
+.rep.desligado{color:var(--c);font-weight:800;letter-spacing:.05em}
+.crop-box{display:flex;flex-direction:column;align-items:center;gap:.6rem}
+#crop-cv{width:min(300px,70vw);aspect-ratio:1;border:1px solid var(--line);background:#e9e6f2;touch-action:none;cursor:grab}
+#crop-cv:active{cursor:grabbing}
+#crop-zoom{width:min(300px,70vw)}
+.modal-actions .primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+.modal-actions .primary:hover{background:#3d2a66}
+[hidden]{display:none!important}

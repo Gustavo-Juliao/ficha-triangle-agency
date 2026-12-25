@@ -23,7 +23,7 @@ const REPUTACAO = [
   "Esperávamos tanto do senhor", "Ainda há tempo de mudar", "Por favor, não faça isso",
   "ACESSO À SALA DE FROZEN YOGURT REVOGADO"
 ];
-const reputacaoPara = d => REPUTACAO[Math.min(Math.max(Math.floor(Number(d)) || 0, 0), 10)];
+const reputacaoPara = (d, desligado) => desligado ? "DESLIGADO" :  REPUTACAO[Math.min(Math.max(Math.floor(Number(d)) || 0, 0), 10)];
 const TROQUE_GATILHO = "Troque o gatilho de realidade";
 // Foto padrão (silhueta) enquanto a pessoa não escolhe uma imagem
 const FOTO_PADRAO = "data:image/svg+xml;utf8," + encodeURIComponent(
@@ -65,10 +65,10 @@ function novo() {
   BV_PERGUNTAS.forEach(([k]) => bv[k] = "");
   return {
     versao: 1,
-    basico: {nome:"",pronomes:"",cargo:""},
-    arc: {anomalia:"",realidade:"",competencia:""},
+    basico: {nome:"",pronomes:"",cargo:"",desligado:false},
+    arc: {anomalia:"",realidade:"",competencia:"",bloqueadas:[],anterior:""},
     cont: {meritos:0,demeritos:0,burnout:0},
-    txt: {gatilho:"",alivio:"",diretriz:"",comp:["","",""],compOk:[false,false,false],contagem:0},
+    txt: {gatilho:"",alivio:"",diretriz:"",comp:["","",""],compOk:[false,false,false],contagem:0,esgotado:false},
     garantias: QUALIDADES.map(() => ({valor:0,max:0})),
     eq: {mvp:0,probatorio:0,competencia:0,realidade:0,anomalia:0},
     habilidades: rep(MIN.habilidades, F.habilidades),
@@ -103,6 +103,8 @@ function merge(base, d) {
 function normalizar(dados) {
   const s = merge(novo(), dados);
   for (const l of Object.keys(F)) s[l] = s[l].map(it => merge(F[l](), it));
+  if (s.txt.gatilho === TROQUE_GATILHO) s.txt.gatilho = "";   // versão anterior trocava o texto pelo aviso
+  if (s.txt.contagem >= 4) s.txt.esgotado = true;
   s.medidores = s.medidores.map(m => merge(mk(15), m));
   s.contadores = s.contadores.map(c => merge({nome:"",max:"",valor:0}, c));
   s.garantias = QUALIDADES.map((_, i) => merge({valor:0,max:0}, s.garantias[i]));
@@ -201,6 +203,7 @@ function secFicha() {
     <div>
       <div class="rule r"><h3>▶ Gatilho de Realidade</h3><p class="hint">O GM pode ativar isso gastando 3 de Caos.</p>
         <textarea rows="4" data-k="txt.gatilho"></textarea>
+        <div class="gatilho-fim" id="gatilho-fim" hidden><s></s> <b>${TROQUE_GATILHO}</b></div>
         <div class="contagem"><strong id="contagem-label">Contagem</strong>${seg("txt.contagem", 4, "circ")}</div></div>
       <div class="rule r"><h3>▶ Alívio de Burnout</h3><p class="hint">Marque isto para ver se o senhor consegue cancelar seu Burnout.</p>
         <textarea rows="4" data-k="txt.alivio"></textarea></div>
@@ -358,10 +361,18 @@ function paint() {
   set("#pos-realidade", `${r}/30`);
   set("#pos-anomalia", `${a}/30`);
   const rep = $("#reputacao-txt");
-  if (rep) rep.textContent = reputacaoPara(state.cont.demeritos);
+  if (rep) { rep.textContent = reputacaoPara(state.cont.demeritos, state.basico.desligado); rep.classList.toggle("desligado", !!state.basico.desligado); }
+  const esg = !!state.txt.esgotado, fim = $("#gatilho-fim"), gat = $('textarea[data-k="txt.gatilho"]');
+  if (fim && gat) {
+    fim.hidden = !esg; gat.hidden = esg;
+    $("s", fim).textContent = state.txt.gatilho;
+    $(".contagem .seg") && $(".contagem .seg").classList.toggle("locked", esg);
+  }
+  // Realidades já esgotadas ficam inacessíveis no dropdown
+  $$('select[data-k="arc.realidade"] option').forEach(o => { o.disabled = !!o.value && state.arc.bloqueadas.includes(o.value); });
   const rotulo = $("#contagem-label");
   if (rotulo) {
-    const re = opcaoArc("realidade", state.arc.realidade);
+    const re = opcaoArc("realidade", state.arc.realidade || state.arc.anterior);
     rotulo.textContent = (re && re.contagem) || "Contagem";
   }
   const srcFoto = state.boasVindas.foto || FOTO_PADRAO, nomePol = state.basico.nome.trim();
@@ -407,15 +418,20 @@ function aplicarArc(tipo, antes, depois) {
   const velho = alvosArc(tipo, antes), novo_ = alvosArc(tipo, depois);
   for (const caminho of new Set([...Object.keys(velho), ...Object.keys(novo_)])) {
     const atual = getP(state, caminho) ?? "";
-    if (atual === "" || atual === TROQUE_GATILHO || atual === (velho[caminho] ?? "")) setP(state, caminho, novo_[caminho] ?? "");
+    if (atual === "" || atual === (velho[caminho] ?? "")) setP(state, caminho, novo_[caminho] ?? "");
   }
 }
 
-// Contagem de Realidade completa (4/4): pede um novo gatilho e esvazia a Realidade do ARC
+// Contagem de Realidade completa (4/4): o gatilho fica riscado com o aviso de troca, a contagem
+// trava, e a Realidade atual sai do ARC e fica bloqueada. Tudo se desfaz ao escolher outra Realidade.
 function completarContagem() {
-  aplicarArc("realidade", state.arc.realidade, "");   // limpa gatilho/alívio que eram automáticos
-  state.arc.realidade = "";
-  state.txt.gatilho = TROQUE_GATILHO;
+  const id = state.arc.realidade;
+  state.txt.esgotado = true;
+  if (id) {
+    if (!state.arc.bloqueadas.includes(id)) state.arc.bloqueadas.push(id);
+    state.arc.anterior = id;   // os textos automáticos ainda são dela, para a troca saber o que substituir
+    state.arc.realidade = "";
+  }
 }
 // Nova missão: reinicia o que vale só por missão (hoje, as checkboxes dos Comportamentos)
 function novaMissao() { state.txt.compOk = [false, false, false]; }
@@ -436,8 +452,12 @@ document.addEventListener("input", e => {
   const v = t.type === "checkbox" ? t.checked : t.type === "number" ? (t.value === "" ? 0 : Number(t.value)) : t.value;
   const antes = getP(state, k);
   setP(state, k, v);
-  if (k.startsWith("arc.")) aplicarArc(k.slice(4), antes, v);
-  if (k === "arc.realidade" && v && state.txt.contagem >= 4) state.txt.contagem = 0;   // nova Realidade, contagem nova
+  if (k === "arc.realidade" && v && state.txt.esgotado) {
+    // nova Realidade depois de esgotar a anterior: texto novo, contagem do zero e destravada
+    state.txt.gatilho = "";
+    aplicarArc("realidade", state.arc.anterior || antes, v);
+    state.txt.esgotado = false; state.txt.contagem = 0; state.arc.anterior = "";
+  } else if (k.startsWith("arc.")) aplicarArc(k.slice(4), antes, v);
   paint();
   salvar();
 });
@@ -449,6 +469,7 @@ document.addEventListener("click", e => {
   const box = e.target.closest("[data-i]");
   if (box) {
     const w = box.closest("[data-k]");
+    if (w.dataset.k === "txt.contagem" && state.txt.esgotado) return;   // travada até escolher nova Realidade
     const i = +box.dataset.i, cur = getP(state, w.dataset.k) || 0, novoV = cur === i ? i - 1 : i;
     setP(state, w.dataset.k, novoV);
     if (w.dataset.k === "txt.contagem" && novoV === 4 && cur !== 4) completarContagem();
@@ -468,8 +489,9 @@ document.addEventListener("click", e => {
     }
     paint(); return;
   }
-  if (e.target.closest("[data-act='pol-open']")) { $("#pol-modal").hidden = false; $("#pol-modal [data-act='pol-close']").focus(); return; }
-  if (e.target.closest("[data-act='pol-close']") || e.target.id === "pol-modal") { $("#pol-modal").hidden = true; return; }
+  if (e.target.closest("[data-act='pol-open']")) { cropSair(); $("#pol-modal").hidden = false; $("#pol-modal [data-act='pol-close']").focus(); return; }
+  if (e.target.closest("[data-act='pol-close']") || e.target.id === "pol-modal") { cropSair(); $("#pol-modal").hidden = true; return; }
+  if (e.target.closest("[data-act='pol-confirm']")) { if (crop.img) { state.boasVindas.foto = cropExportar(); paint(); salvar(); } cropSair(); $("#pol-modal").hidden = true; return; }
 
   const comp = e.target.closest("[data-act='comp']");
   if (comp) {
@@ -503,8 +525,8 @@ document.addEventListener("click", e => {
 
 // Foto: redimensiona para não estourar o LocalStorage
 document.addEventListener("change", e => {
-  if (!["foto-in", "pol-in"].includes(e.target.id) || !e.target.files[0]) return;
-  $("#pol-modal").hidden = true;
+  if (e.target.id === "pol-in") { if (e.target.files[0]) cropAbrir(e.target.files[0]); e.target.value = ""; return; }
+  if (e.target.id !== "foto-in" || !e.target.files[0]) return;
   const img = new Image(), url = URL.createObjectURL(e.target.files[0]);
   img.onload = () => {
     const max = 400, s = Math.min(1, max / Math.max(img.width, img.height));
@@ -518,6 +540,66 @@ document.addEventListener("change", e => {
   e.target.value = "";
 });
 document.addEventListener("keydown", e => { if (e.key === "Escape") $("#pol-modal").hidden = true; });
+
+/* ============ Enquadrar a foto (arrastar + zoom, quadrado como na polaroid) ============ */
+const CROP = 300;                                   // lado do quadro, em px
+const crop = {img: null, url: "", zoom: 1, x: 0, y: 0};
+const cropEscala = () => (CROP / Math.min(crop.img.width, crop.img.height)) * crop.zoom;
+function cropLimitar() {
+  const dw = crop.img.width * cropEscala(), dh = crop.img.height * cropEscala();
+  crop.x = Math.min(0, Math.max(CROP - dw, crop.x));
+  crop.y = Math.min(0, Math.max(CROP - dh, crop.y));
+}
+function cropDesenhar() {
+  const cv = $("#crop-cv"), ctx = cv.getContext("2d"), s = cropEscala();
+  ctx.clearRect(0, 0, CROP, CROP);
+  ctx.drawImage(crop.img, crop.x, crop.y, crop.img.width * s, crop.img.height * s);
+}
+function cropAbrir(arquivo) {
+  const img = new Image(), url = URL.createObjectURL(arquivo);
+  img.onload = () => {
+    if (crop.url) URL.revokeObjectURL(crop.url);
+    Object.assign(crop, {img, url, zoom: 1});
+    $("#crop-zoom").value = 1;
+    crop.x = (CROP - img.width * cropEscala()) / 2; crop.y = (CROP - img.height * cropEscala()) / 2;
+    $("#pol-view").hidden = true; $("#pol-edit").hidden = false; $("#pol-confirm").hidden = false;
+    cropDesenhar();
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); alert("Não foi possível abrir essa imagem."); };
+  img.src = url;
+}
+function cropZoom(z) {   // mantém o centro do quadro no mesmo ponto da imagem
+  const antes = cropEscala(), cx = (CROP / 2 - crop.x) / antes, cy = (CROP / 2 - crop.y) / antes;
+  crop.zoom = Math.min(3, Math.max(1, z));
+  const s = cropEscala();
+  crop.x = CROP / 2 - cx * s; crop.y = CROP / 2 - cy * s;
+  cropLimitar(); $("#crop-zoom").value = crop.zoom; cropDesenhar();
+}
+function cropExportar() {
+  const out = document.createElement("canvas"), r = 480 / CROP, s = cropEscala();
+  out.width = out.height = 480;
+  out.getContext("2d").drawImage(crop.img, crop.x * r, crop.y * r, crop.img.width * s * r, crop.img.height * s * r);
+  return out.toDataURL("image/jpeg", 0.85);
+}
+function cropSair() {   // descarta a imagem escolhida e volta ao modo de visualização
+  if (crop.url) URL.revokeObjectURL(crop.url);
+  Object.assign(crop, {img: null, url: ""});
+  $("#pol-view").hidden = false; $("#pol-edit").hidden = true; $("#pol-confirm").hidden = true;
+}
+{
+  const cv = $("#crop-cv"); let arrasto = null;
+  cv.addEventListener("pointerdown", e => { if (!crop.img) return; cv.setPointerCapture(e.pointerId); arrasto = {px: e.clientX, py: e.clientY, x: crop.x, y: crop.y}; });
+  cv.addEventListener("pointermove", e => {
+    if (!arrasto) return;
+    const k = CROP / cv.getBoundingClientRect().width;
+    crop.x = arrasto.x + (e.clientX - arrasto.px) * k; crop.y = arrasto.y + (e.clientY - arrasto.py) * k;
+    cropLimitar(); cropDesenhar();
+  });
+  const solta = () => { arrasto = null; };
+  cv.addEventListener("pointerup", solta); cv.addEventListener("pointercancel", solta);
+  cv.addEventListener("wheel", e => { if (!crop.img) return; e.preventDefault(); cropZoom(crop.zoom * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); }, {passive: false});
+  $("#crop-zoom").addEventListener("input", e => { if (crop.img) cropZoom(Number(e.target.value)); });
+}
 
 /* ============ Barra superior ============ */
 $("#btn-export").addEventListener("click", () => {
