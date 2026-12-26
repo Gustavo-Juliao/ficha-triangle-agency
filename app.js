@@ -97,18 +97,48 @@ function merge(base, d) {
     if (v === undefined) continue;
     if (Array.isArray(b)) out[k] = Array.isArray(v) ? v : b;
     else if (b && typeof b === "object") out[k] = merge(b, v);
-    else out[k] = v;
+    else out[k] = tipar(b, v);
   }
   return out;
 }
+// Mantém o tipo do valor padrão: texto continua texto, número continua número, etc.
+function tipar(b, v) {
+  if (typeof b === "string") return typeof v === "string" ? v : (typeof v === "number" && Number.isFinite(v)) ? String(v) : b;
+  if (typeof b === "number") { const n = typeof v === "string" && v.trim() !== "" ? Number(v) : v; return typeof n === "number" && Number.isFinite(n) ? n : b; }
+  if (typeof b === "boolean") return typeof v === "boolean" ? v : b;
+  return v;
+}
+/* ===== Validação de dados: tudo que entra (arquivo importado, ficha salva, digitação) passa por aqui ===== */
+const FOTO_OK = /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/;   // só imagem embutida; nunca endereço externo
+const FOTO_MAX = 2000000;                                                    // caracteres (~1,5 MB)
+const inteiro = (v, min, max, pad = min) => { const n = Math.trunc(Number(v)); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : pad; };
+const listaFixa = (l, n, pad) => Array.from({length: n}, (_, i) => {
+  const x = Array.isArray(l) ? l[i] : undefined;
+  return typeof pad === "boolean" ? x === true : typeof x === "string" ? x : pad;
+});
 function normalizar(dados) {
   const s = merge(novo(), dados);
+  // números da Ficha: inteiros dentro de limites
+  for (const k of ["meritos", "demeritos", "burnout"]) s.cont[k] = inteiro(s.cont[k], 0, 999);
+  s.eq.mvp = inteiro(s.eq.mvp, 0, 999); s.eq.probatorio = inteiro(s.eq.probatorio, 0, 999);
+  s.txt.contagem = inteiro(s.txt.contagem, 0, 4);
+  s.txt.comp = listaFixa(s.txt.comp, 3, ""); s.txt.compOk = listaFixa(s.txt.compOk, 3, false);
+  const idsRealidade = ARC.realidade.map(r => r.id);
+  s.arc.bloqueadas = [...new Set((Array.isArray(s.arc.bloqueadas) ? s.arc.bloqueadas : []).filter(x => idsRealidade.includes(x)))];
+  if (!idsRealidade.includes(s.arc.anterior)) s.arc.anterior = "";
+  const f = s.boasVindas.foto;
+  if (typeof f !== "string" || f.length > FOTO_MAX || !FOTO_OK.test(f)) s.boasVindas.foto = "";
   for (const l of Object.keys(F)) s[l] = s[l].map(it => merge(F[l](), it));
   if (s.txt.gatilho === TROQUE_GATILHO_ANTIGO || s.txt.gatilho === TROQUE_GATILHO) s.txt.gatilho = "";   // versão anterior trocava o texto pelo aviso
   if (s.txt.contagem >= 4) s.txt.esgotado = true;
   s.medidores = s.medidores.map(m => merge(mk(15), m));
   s.contadores = s.contadores.map(c => merge({nome:"",max:"",valor:0}, c));
-  s.garantias = QUALIDADES.map((_, i) => merge({valor:0,max:0}, s.garantias[i]));
+  s.garantias = QUALIDADES.map((_, i) => {
+    const g = merge({valor:0,max:0}, s.garantias[i]);
+    g.max = inteiro(g.max, 0, 9); g.valor = inteiro(g.valor, 0, 9);
+    if (g.max > 0 && g.valor > g.max) g.valor = g.max;   // com máximo definido, o valor não passa dele
+    return g;
+  });
   return s;
 }
 
@@ -463,6 +493,10 @@ function paint() {
   set("#pos-anomalia", `${a}/30`);
   const rep = $("#reputacao-txt");
   if (rep) { rep.textContent = reputacaoPara(state.cont.demeritos, state.basico.desligado); rep.classList.toggle("desligado", !!state.basico.desligado); }
+  state.garantias.forEach((g, i) => {   // triângulos além do máximo ficam apagados
+    const caixa = $(`.seg[data-k="garantias.${i}.valor"]`); if (!caixa) return;
+    $$("button", caixa).forEach((bt, j) => { const fora = g.max > 0 && j + 1 > g.max; bt.classList.toggle("fora", fora); bt.setAttribute("aria-disabled", String(fora)); });
+  });
   const esg = !!state.txt.esgotado, fim = $("#gatilho-fim"), gat = $('textarea[data-k="txt.gatilho"]');
   if (fim && gat) {
     fim.hidden = !esg; gat.hidden = esg;
@@ -550,6 +584,16 @@ window.addEventListener("hashchange", () => {
 });
 
 /* ============ Eventos ============ */
+document.addEventListener("change", e => {
+  const t = e.target, k = t.dataset && t.dataset.k;
+  if (!k || t.type !== "number") return;
+  const min = t.min !== "" ? Number(t.min) : 0, max = t.max !== "" ? Number(t.max) : 999;
+  const v = inteiro(t.value, min, max);
+  t.value = String(v); setP(state, k, v);
+  const m = k.match(/^garantias\.(\d+)\.max$/);
+  if (m) { const g = state.garantias[+m[1]]; if (g.max > 0 && g.valor > g.max) g.valor = g.max; }
+  paint(); salvar();
+});
 document.addEventListener("input", e => {
   const t = e.target, k = t.dataset && t.dataset.k;
   if (!k || t.type === "file" || t.classList.contains("comp-ok")) return;
@@ -574,6 +618,8 @@ document.addEventListener("click", e => {
   if (box) {
     const w = box.closest("[data-k]");
     if (w.dataset.k === "txt.contagem" && state.txt.esgotado) return;   // travada até escolher nova Realidade
+    const gm = w.dataset.k.match(/^garantias\.(\d+)\.valor$/);
+    if (gm) { const mx = state.garantias[+gm[1]].max; if (mx > 0 && +box.dataset.i > mx) return; }   // além do máximo: ignora
     const i = +box.dataset.i, cur = getP(state, w.dataset.k) || 0, novoV = cur === i ? i - 1 : i;
     setP(state, w.dataset.k, novoV);
     if (w.dataset.k === "txt.contagem" && novoV === 4 && cur !== 4) completarContagem();
@@ -744,7 +790,9 @@ $("#file-import").addEventListener("change", e => {
       const d = JSON.parse(rd.result);
       if (!d || typeof d !== "object" || Array.isArray(d)) throw new Error("formato");
       if (!confirm("Importar esta ficha vai substituir a ficha atual. Continuar?")) return;
-      state = normalizar(d); render(); salvar();
+      const proximo = normalizar(d), anterior = state;
+      state = proximo;
+      try { render(); salvar(); } catch (e2) { state = anterior; render(); throw e2; }   // falhou: volta à ficha anterior
     } catch (err) { alert("Arquivo inválido: não parece uma ficha em JSON."); }
   };
   rd.readAsText(f);
