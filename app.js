@@ -332,9 +332,26 @@ const BUILD = {ficha:secFicha, eq:secEq, hab:secHab, req:secReq, rel:secRel, med
 /* ============ Renderização ============ */
 function render() {
   $("#tabs").innerHTML = TABS.map(([id, nome]) => `<button type="button" data-tab="${id}" class="${id === tab ? "active" : ""}">${nome}</button>`).join("");
-  $("#app").innerHTML = TABS.map(([id]) => `<section class="panel ${id === tab ? "show" : ""}" id="tab-${id}">${id === "ficha" ? "" : polaroid("sm")}${BUILD[id]()}</section>`).join("");
+  // Barra de abas acima do conteúdo: define qual módulo aparece (o menu lateral faz o mesmo)
+  $("#abas").innerHTML = TABS.map(([id, nome]) =>
+    `<button type="button" role="tab" id="aba-${id}" data-tab="${id}" aria-selected="${id === tab}" aria-controls="tab-${id}" tabindex="${id === tab ? 0 : -1}" class="${id === tab ? "active" : ""}">${nome}</button>`).join("");
+  $("#app").innerHTML = TABS.map(([id]) => `<section class="panel ${id === tab ? "show" : ""}" id="tab-${id}" role="tabpanel" aria-labelledby="aba-${id}">${id === "ficha" ? "" : polaroid("sm")}${BUILD[id]()}</section>`).join("");
   paint();
+  const ativa = $("#aba-" + tab);
+  if (ativa) {
+    ativa.scrollIntoView({inline: "center", block: "nearest"});   // em telas estreitas a barra rola até a aba atual
+    if (focarAba) { focarAba = false; ativa.focus(); }
+  }
 }
+let focarAba = false;
+// Setas, Home e End na barra de abas (padrão de teclado de abas)
+document.addEventListener("keydown", e => {
+  if (!e.target.closest || !e.target.closest("#abas")) return;
+  const ids = TABS.map(([id]) => id), i = ids.indexOf(tab);
+  const alvo = {ArrowRight: ids[(i + 1) % ids.length], ArrowLeft: ids[(i - 1 + ids.length) % ids.length], Home: ids[0], End: ids[ids.length - 1]}[e.key];
+  if (!alvo) return;
+  e.preventDefault(); focarAba = true; irPara(alvo);
+});
 
 function cargoPara(n) {
   if (!n) return "—";
@@ -626,7 +643,7 @@ document.addEventListener("change", e => {
   img.src = url;
   e.target.value = "";
 });
-document.addEventListener("keydown", e => { if (e.key === "Escape") $("#pol-modal").hidden = true; });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { $("#pol-modal").hidden = true; fecharMenu(); } });
 
 /* ============ Enquadrar a foto (arrastar + zoom, quadrado como na polaroid) ============ */
 const CROP = 300;                                   // lado do quadro, em px
@@ -688,7 +705,28 @@ function cropSair() {   // descarta a imagem escolhida e volta ao modo de visual
   $("#crop-zoom").addEventListener("input", e => { if (crop.img) cropZoom(Number(e.target.value)); });
 }
 
-/* ============ Barra superior ============ */
+/* ============ Menu lateral ============ */
+const menu = $("#menu"), menuBtn = $("#menu-toggle"), menuPainel = $("#menu-painel");
+function abrirMenu() {
+  menu.classList.add("aberto"); menuPainel.inert = false; $("#menu-fundo").hidden = false;
+  menuBtn.setAttribute("aria-expanded", "true"); menuBtn.title = "Fechar menu";
+  const ativa = $("#tabs .active") || $("#tabs button"); if (ativa) ativa.focus();
+}
+function fecharMenu() {
+  if (!menu.classList.contains("aberto")) return;
+  menu.classList.remove("aberto"); menuPainel.inert = true; $("#menu-fundo").hidden = true;
+  menuBtn.setAttribute("aria-expanded", "false"); menuBtn.title = "Abrir menu"; menuBtn.focus();
+}
+menu.addEventListener("click", e => {
+  if (!menu.classList.contains("aberto")) abrirMenu();                    // clicar em qualquer ponto da barra recolhida abre
+  else if (e.target.closest("#menu-toggle")) fecharMenu();               // clicar no logo/nome fecha
+  else if (e.target.closest("#tabs [data-tab]")) fecharMenu();           // escolher um módulo fecha
+  else if (e.target.closest(".menu-grupo button")) fecharMenu();         // executar uma ação fecha (para ver o resultado)
+});
+document.addEventListener("change", e => { if (e.target.id === "file-import") fecharMenu(); });   // Importar: fecha depois de escolher o arquivo
+$("#menu-fundo").addEventListener("click", fecharMenu);
+
+/* ============ Barra superior (ações) ============ */
 $("#btn-export").addEventListener("click", () => {
   const nome = (state.basico.nome || "personagem").trim().replace(/[^\w\-]+/g, "_") || "personagem";
   const blob = new Blob([JSON.stringify(state, null, 2)], {type: "application/json"});
