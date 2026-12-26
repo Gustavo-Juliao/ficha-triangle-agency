@@ -127,7 +127,9 @@ input:focus,textarea:focus,select:focus{outline:2px solid #8b7fd0;outline-offset
 /* Reputação (somente leitura, muda com os Deméritos) */
 .rep{display:block;padding:.45rem .6rem;border:1px solid var(--line);border-radius:6px;background:var(--bg);font-weight:600;min-height:2.2rem}
 /* Comportamentos Sancionados: botão +1 · texto · checkbox travada */
-.comp-row{display:grid;grid-template-columns:2.6rem 1fr 1.4rem;gap:.5rem;align-items:center;margin-bottom:.4rem}
+.comp-row{display:grid;grid-template-columns:2.6rem 1fr 1.4rem;gap:.5rem;align-items:start;margin-bottom:.4rem}
+.comp-row .comp-btn{margin-top:.1rem;padding:.5rem 0}
+.comp-row .comp-ok{margin-top:.55rem}
 .comp-btn{padding:.35rem 0;border:1px solid var(--c);border-radius:6px;background:var(--c-soft);color:var(--c);font-weight:700;cursor:pointer}
 .comp-btn:hover{background:var(--c);color:#fff}
 .comp-btn:focus-visible{outline:2px solid var(--c);outline-offset:2px}
@@ -173,21 +175,18 @@ input:focus,textarea:focus,select:focus{outline:2px solid #8b7fd0;outline-offset
 .tres{color:var(--tres)!important;font-weight:700}
 
 /* Camada espelho dos campos (3 vermelho dentro do texto digitado) */
-.hl{position:relative;z-index:1;background:transparent!important;color:transparent!important;-webkit-text-fill-color:transparent;caret-color:var(--ink)}
-.hl::placeholder{color:transparent;-webkit-text-fill-color:transparent}
-.hl::selection{background:rgba(139,127,208,.35);color:transparent;-webkit-text-fill-color:transparent}
-.hl.hl-off{color:var(--ink)!important;-webkit-text-fill-color:var(--ink)}
-.espelho{position:absolute;z-index:0;display:none;align-items:center;box-sizing:border-box;border-style:solid;border-color:transparent;
+.hl{position:relative;z-index:1}
+.espelho{position:absolute;z-index:2;background:transparent!important;color:transparent!important;display:none;align-items:center;box-sizing:border-box;border-style:solid;border-color:transparent;
   pointer-events:none;overflow:hidden;scrollbar-color:transparent transparent}
 .espelho::-webkit-scrollbar-thumb,.espelho::-webkit-scrollbar-track{background:transparent}
 .esp-txt{white-space:pre}
 .espelho.multi{align-items:stretch}
 .espelho.multi .esp-txt{white-space:pre-wrap;overflow-wrap:break-word}
-.esp-txt.ph{color:var(--muted)}
-.espelho .tres{font-weight:inherit!important}   /* negrito mudaria a largura e desalinharia o cursor */
-/* Sem as setinhas dos campos numéricos: elas deslocavam o texto e o espelho não acompanhava */
-input[type=number]{-moz-appearance:textfield;appearance:textfield}
-input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.esp-txt.ph{visibility:hidden}
+.espelho .tres{font-weight:inherit!important;color:var(--tres)!important}   /* negrito mudaria a largura e desalinharia o cursor */
+/* Campos numéricos com as setinhas; elas ficam sobre a borda direita e não empurram o texto */
+input[type=number]{padding-right:1.5rem}
+input[type=number]::-webkit-inner-spin-button{position:absolute;top:0;right:0;bottom:0;height:auto;margin:0;opacity:1}
 
 
 /* Menu lateral: recolhido mostra só o ícone; ao clicar abre sobre o conteúdo */
