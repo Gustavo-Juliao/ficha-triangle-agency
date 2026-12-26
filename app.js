@@ -166,6 +166,7 @@ function gravar() {
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
     $("#status").textContent = "Salvo às " + new Date().toLocaleTimeString("pt-BR", {hour:"2-digit",minute:"2-digit"});
+    pintarTres($("#status"));
   } catch (e) {
     $("#status").textContent = "Erro ao salvar (espaço cheio?). Exporte um JSON.";
   }
@@ -243,7 +244,7 @@ function secFicha() {
       <div class="rule c"><h3>▶ Comportamentos Sancionados</h3><p class="hint">O senhor recebe 1 Mérito ao fazer uma destas coisas:</p>
         ${[0,1,2].map(i => `<div class="comp-row">
           <button type="button" class="comp-btn" data-act="comp" data-idx="${i}" title="Registrar: +1 Mérito" aria-label="Registrar comportamento ${i + 1}: +1 Mérito">+1</button>
-          <input type="text" data-k="txt.comp.${i}" placeholder="Comportamento ${i + 1}">
+          <textarea rows="2" data-k="txt.comp.${i}" placeholder="Comportamento ${i + 1}"></textarea>
           <input type="checkbox" class="comp-ok" data-k="txt.compOk.${i}" data-idx="${i}" title="Marcado pelo botão +1. Clique para desmarcar, se foi por engano" aria-label="Comportamento ${i + 1} realizado nesta missão">
         </div>`).join("")}
         <p class="hint">Se o senhor fizer os 3 em uma única missão, receberá 3 Méritos adicionais.</p>
@@ -392,8 +393,8 @@ function cargoPara(n) {
 
 /* O número 3 aparece sempre em vermelho (texto fixo e dinâmico). Campos editáveis só
    podem ter a cor trocada inteira, então ficam vermelhos quando o valor é exatamente 3. */
-function pintarTres() {
-  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, {acceptNode(n) {
+function pintarTres(raiz = document.body) {
+  const w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT, {acceptNode(n) {
     const p = n.parentElement;
     if (!p || p.closest("script,style,textarea,option,select,.tres,.espelho")) return NodeFilter.FILTER_REJECT;
     return n.nodeValue.includes("3") ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
@@ -435,8 +436,6 @@ function ativarRealce() {
 }
 function realcarTexto() {
   for (const [f, e] of espelhos) {
-    const cru = f.type === "number" && f.validity.badInput;   // ex.: "1e" digitado: o valor ainda não existe
-    f.classList.toggle("hl-off", cru);
     const vazio = f.value === "", texto = vazio ? (f.getAttribute("placeholder") || "") : f.value;
     const chave = (vazio ? "p:" : "v:") + texto;
     if (e.ultimo === chave) continue;
@@ -621,6 +620,8 @@ document.addEventListener("click", e => {
     const gm = w.dataset.k.match(/^garantias\.(\d+)\.valor$/);
     if (gm) { const mx = state.garantias[+gm[1]].max; if (mx > 0 && +box.dataset.i > mx) return; }   // além do máximo: ignora
     const i = +box.dataset.i, cur = getP(state, w.dataset.k) || 0, novoV = cur === i ? i - 1 : i;
+    if (w.dataset.k === "txt.contagem" && novoV === 4 && cur !== 4 &&
+        !confirm("Marcar o último quadrado da Contagem?\n\nA Realidade atual será esgotada: sai do ARC, fica bloqueada e a Contagem trava até você escolher uma nova Realidade.")) return;
     setP(state, w.dataset.k, novoV);
     if (w.dataset.k === "txt.contagem" && novoV === 4 && cur !== 4) completarContagem();
     paint(); salvar(); return;
