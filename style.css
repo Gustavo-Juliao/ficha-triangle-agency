@@ -218,3 +218,14 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 .menu-rodape{margin:auto 0 0;font-size:.75rem;color:#bdb5d9}
 .menu-fundo{position:fixed;inset:0;z-index:39;background:rgba(20,10,40,.45)}
 @media (max-width:640px){:root{--menu-w:52px}.menu.aberto{width:min(272px,86vw)}.menu .logo{height:2rem}}
+
+/* Barra de abas acima do conteúdo: define qual módulo aparece */
+.abas{position:sticky;top:0;z-index:20;display:flex;margin:0 0 1rem;background:var(--card);border:1px solid var(--line);border-radius:12px;
+  overflow-x:auto;scrollbar-width:thin;box-shadow:0 4px 10px -6px rgba(42,26,74,.35)}
+.abas button{flex:1 1 0;min-width:max-content;padding:.95rem 1.1rem;background:transparent;border:0;border-bottom:3px solid transparent;border-radius:0;
+  font-size:.95rem;font-weight:500;color:var(--muted);cursor:pointer}
+.abas button:hover{color:var(--ink);background:var(--bg)}
+.abas button.active{color:var(--ink);font-weight:600;border-bottom-color:#7a5fd0}
+.abas button:focus-visible{outline:2px solid #7a5fd0;outline-offset:-4px}
+@media (max-width:640px){.abas button{padding:.8rem .8rem;font-size:.88rem}}
+@media print{.abas{display:none!important}}

@@ -332,9 +332,26 @@ const BUILD = {ficha:secFicha, eq:secEq, hab:secHab, req:secReq, rel:secRel, med
 /* ============ Renderização ============ */
 function render() {
   $("#tabs").innerHTML = TABS.map(([id, nome]) => `<button type="button" data-tab="${id}" class="${id === tab ? "active" : ""}">${nome}</button>`).join("");
-  $("#app").innerHTML = TABS.map(([id]) => `<section class="panel ${id === tab ? "show" : ""}" id="tab-${id}">${id === "ficha" ? "" : polaroid("sm")}${BUILD[id]()}</section>`).join("");
+  // Barra de abas acima do conteúdo: define qual módulo aparece (o menu lateral faz o mesmo)
+  $("#abas").innerHTML = TABS.map(([id, nome]) =>
+    `<button type="button" role="tab" id="aba-${id}" data-tab="${id}" aria-selected="${id === tab}" aria-controls="tab-${id}" tabindex="${id === tab ? 0 : -1}" class="${id === tab ? "active" : ""}">${nome}</button>`).join("");
+  $("#app").innerHTML = TABS.map(([id]) => `<section class="panel ${id === tab ? "show" : ""}" id="tab-${id}" role="tabpanel" aria-labelledby="aba-${id}">${id === "ficha" ? "" : polaroid("sm")}${BUILD[id]()}</section>`).join("");
   paint();
+  const ativa = $("#aba-" + tab);
+  if (ativa) {
+    ativa.scrollIntoView({inline: "center", block: "nearest"});   // em telas estreitas a barra rola até a aba atual
+    if (focarAba) { focarAba = false; ativa.focus(); }
+  }
 }
+let focarAba = false;
+// Setas, Home e End na barra de abas (padrão de teclado de abas)
+document.addEventListener("keydown", e => {
+  if (!e.target.closest || !e.target.closest("#abas")) return;
+  const ids = TABS.map(([id]) => id), i = ids.indexOf(tab);
+  const alvo = {ArrowRight: ids[(i + 1) % ids.length], ArrowLeft: ids[(i - 1 + ids.length) % ids.length], Home: ids[0], End: ids[ids.length - 1]}[e.key];
+  if (!alvo) return;
+  e.preventDefault(); focarAba = true; irPara(alvo);
+});
 
 function cargoPara(n) {
   if (!n) return "—";
