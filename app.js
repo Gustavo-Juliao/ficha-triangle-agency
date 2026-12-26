@@ -176,9 +176,16 @@ window.addEventListener("pagehide", () => { if (pendente) gravar(); });
 document.addEventListener("visibilitychange", () => { if (document.hidden && pendente) gravar(); });
 
 /* ============ Helpers de HTML ============ */
-const fld = (k, label, attrs = "") => `<label class="fld"><span>${label}</span><input type="text" data-k="${k}" ${attrs}></label>`;
-const num = (k, label) => `<label class="fld"><span>${label}</span><input type="number" min="0" data-k="${k}"></label>`;
-const area = (k, label, rows = 3) => `<label class="fld"><span>${label}</span><textarea rows="${rows}" data-k="${k}"></textarea></label>`;
+/* Campos de texto são elementos editáveis (div contenteditable), não <input>/<textarea>: assim o 3
+   pode ser pintado de vermelho no próprio texto (CSS Custom Highlight), sem camada por cima. */
+const semTags = t => String(t).replace(/<[^>]+>/g, "");
+const ed = (k, {rows = 1, ph = "", nome = "", estilo = ""} = {}) =>
+  `<div class="ed${rows > 1 ? " multi" : ""}" contenteditable="plaintext-only" role="textbox"${rows > 1 ? ' aria-multiline="true"' : ""} spellcheck="false" data-k="${k}" data-ph="${esc(ph)}" aria-label="${esc(semTags(nome))}" style="--rows:${rows};${estilo}"></div>`;
+const edNum = (k, {min = 0, max = 999, nome = ""} = {}) =>
+  `<span class="numw"><div class="ed num" contenteditable="plaintext-only" role="spinbutton" inputmode="numeric" spellcheck="false" data-k="${k}" data-min="${min}" data-max="${max}" aria-label="${esc(semTags(nome))}" aria-valuemin="${min}" aria-valuemax="${max}"></div>` +
+  `<span class="steps"><button type="button" data-act="step" data-d="1" tabindex="-1" aria-label="Aumentar ${esc(semTags(nome))}">▲</button><button type="button" data-act="step" data-d="-1" tabindex="-1" aria-label="Diminuir ${esc(semTags(nome))}">▼</button></span></span>`;
+const fld = (k, label, o = {}) => `<label class="fld"><span>${label}</span>${ed(k, {...o, nome: label})}</label>`;
+const area = (k, label, rows = 3) => `<label class="fld"><span>${label}</span>${ed(k, {rows, nome: label})}</label>`;
 const seg = (k, n, cls = "") => `<div class="seg ${cls}" data-k="${k}" data-n="${n}">` +
   rep(n, (_, i) => `<button type="button" data-i="${i + 1}" aria-label="${i + 1}">${cls.includes("num") ? i + 1 : ""}</button>`).join("") + `</div>`;
 // Dropdown. "opcoes" aceita textos ou objetos {id, nome}. Se a ficha tiver um valor
@@ -207,13 +214,13 @@ function track(kind) {
 /* ============ Seções ============ */
 function secFicha() {
   const q = QUALIDADES.map((nome, i) => `<div class="qual"><strong>${nome}</strong>
-      <input type="number" min="0" max="9" data-k="garantias.${i}.max" title="Máximo">
+      ${edNum(`garantias.${i}.max`, {max: 9, nome: "Máximo de " + nome})}
       ${seg(`garantias.${i}.valor`, 9, "tri")}</div>`).join("");
   return `
   <div class="grid2">
     <div class="card">
       ${polaroid("lg")}
-      ${fld("basico.nome","Nome do Personagem",'placeholder="Insira seu nome"')}
+      ${fld("basico.nome","Nome do Personagem",{ph:"Insira seu nome"})}
       ${fld("basico.pronomes","Pronomes")}
       ${sel("basico.cargo","Cargo na Agência",CARGO_OPCOES)}
       <div class="fld"><span>Reputação na Agência</span><output id="reputacao-txt" class="rep"></output></div>
@@ -226,25 +233,25 @@ function secFicha() {
   </div>
 
   <div class="counters">
-    <div class="counter m"><input type="number" min="0" data-k="cont.meritos"><strong>Méritos</strong></div>
-    <div class="counter d"><input type="number" min="0" data-k="cont.demeritos"><strong>Deméritos</strong></div>
-    <div class="counter b"><input type="number" min="0" data-k="cont.burnout"><strong>Burnout Adicional</strong></div>
+    <div class="counter m">${edNum("cont.meritos", {nome: "Méritos"})}<strong>Méritos</strong></div>
+    <div class="counter d">${edNum("cont.demeritos", {nome: "Deméritos"})}<strong>Deméritos</strong></div>
+    <div class="counter b">${edNum("cont.burnout", {nome: "Burnout Adicional"})}<strong>Burnout Adicional</strong></div>
   </div>
 
   <div class="grid2">
     <div>
       <div class="rule r"><h3>▶ Gatilho de Realidade</h3><p class="hint">O GM pode ativar isso gastando 3 de Caos.</p>
-        <textarea rows="4" data-k="txt.gatilho"></textarea>
+        ${ed("txt.gatilho", {rows: 4, nome: "Gatilho"})}
         <div class="gatilho-fim" id="gatilho-fim" hidden><s></s> <b>${TROQUE_GATILHO}</b></div>
         <div class="contagem"><strong id="contagem-label">Contagem</strong>${seg("txt.contagem", 4, "num")}</div></div>
       <div class="rule r"><h3>▶ Alívio de Burnout</h3><p class="hint">Marque isto para ver se o senhor consegue cancelar seu Burnout.</p>
-        <textarea rows="4" data-k="txt.alivio"></textarea></div>
+        ${ed("txt.alivio", {rows: 4, nome: "Alívio de Burnout"})}</div>
       <div class="rule c"><h3>▶ Diretriz Primária</h3><p class="hint">O senhor recebe 1 Demérito se:</p>
-        <textarea rows="4" data-k="txt.diretriz"></textarea></div>
+        ${ed("txt.diretriz", {rows: 4, nome: "Diretriz"})}</div>
       <div class="rule c"><h3>▶ Comportamentos Sancionados</h3><p class="hint">O senhor recebe 1 Mérito ao fazer uma destas coisas:</p>
         ${[0,1,2].map(i => `<div class="comp-row">
           <button type="button" class="comp-btn" data-act="comp" data-idx="${i}" title="Registrar: +1 Mérito" aria-label="Registrar comportamento ${i + 1}: +1 Mérito">+1</button>
-          <textarea rows="2" data-k="txt.comp.${i}" placeholder="Comportamento ${i + 1}"></textarea>
+          ${ed(`txt.comp.${i}`, {rows: 2, ph: `Comportamento ${i + 1}`, nome: `Comportamento sancionado ${i + 1}`})}
           <input type="checkbox" class="comp-ok" data-k="txt.compOk.${i}" data-idx="${i}" title="Marcado pelo botão +1. Clique para desmarcar, se foi por engano" aria-label="Comportamento ${i + 1} realizado nesta missão">
         </div>`).join("")}
         <p class="hint">Se o senhor fizer os 3 em uma única missão, receberá 3 Méritos adicionais.</p>
@@ -264,8 +271,8 @@ function secEq() {
   <h2>Equilíbrio entre Vida Profissional e Pessoal</h2>
   <p class="hint">Ao marcar uma caixa num medidor, risque uma no final de cada um dos outros (limite de 1 caixa por Tempo disponível após a Missão). Consulte os Documentos com Bloqueio Lúdico dos códigos marcados.</p>
   <div class="eq-top">
-    <div class="counter"><strong>MVP</strong><input type="number" min="0" data-k="eq.mvp"><span class="hint">vezes que recebeu</span></div>
-    <div class="counter"><strong>Regime Probatório</strong><input type="number" min="0" data-k="eq.probatorio"><span class="hint">vezes que recebeu</span></div>
+    <div class="counter"><strong>MVP</strong>${edNum("eq.mvp", {nome: "MVP"})}<span class="hint">vezes que recebeu</span></div>
+    <div class="counter"><strong>Regime Probatório</strong>${edNum("eq.probatorio", {nome: "Regime Probatório"})}<span class="hint">vezes que recebeu</span></div>
   </div>
   <div class="card c" style="margin-top:1rem">
     <div class="meter-h"><h3 class="c">Competência</h3><span class="pos" id="pos-competencia"></span></div>
@@ -302,13 +309,13 @@ function cardHab(h, i) {
         ${area(`habilidades.${i}.falha`,"✖ Em caso de falha,",3)}
         <div class="box-soft">
           <div class="rline" style="grid-template-columns:2rem 1fr auto 5rem"><strong>P:</strong>
-            <textarea rows="2" data-k="habilidades.${i}.p"></textarea>
+            ${ed(`habilidades.${i}.p`, {rows: 2, nome: "Pergunta"})}
             <label class="chk"><input type="checkbox" data-k="habilidades.${i}.praticada">Praticada?</label>
-            <input type="text" data-k="habilidades.${i}.pagina" placeholder="Pág. #"></div>
+            ${ed(`habilidades.${i}.pagina`, {ph: "Pág. #", nome: "Página"})}</div>
           ${[0,1].map(j => `<div class="rline"><strong>R:</strong>
-            <textarea rows="2" data-k="habilidades.${i}.r.${j}.t"></textarea>
+            ${ed(`habilidades.${i}.r.${j}.t`, {rows: 2, nome: "Resposta"})}
             ${seg(`habilidades.${i}.r.${j}.m`, 3, "small")}
-            <input type="text" data-k="habilidades.${i}.r.${j}.n"></div>`).join("")}
+            ${ed(`habilidades.${i}.r.${j}.n`, {nome: "Número"})}</div>`).join("")}
         </div>
       </div>
     </div>
@@ -319,7 +326,7 @@ const secHab = () => `<h2>Habilidades de Anomalia</h2>` +
 
 const secReq = () => `<h2>Requisições &amp; Benefícios de Trabalho e Vida Pessoal</h2><div class="grid2">` +
   state.requisicoes.map((_, i) => `<div class="card item c">
-    <div class="item-head">${fld(`requisicoes.${i}.nome`,"Nome")}${fld(`requisicoes.${i}.codigo`,"Página/Código PD","style='max-width:9rem'")}${delBtn("requisicoes", i)}</div>
+    <div class="item-head">${fld(`requisicoes.${i}.nome`,"Nome")}${fld(`requisicoes.${i}.codigo`,"Página/Código PD",{estilo:"max-width:9rem"})}${delBtn("requisicoes", i)}</div>
     ${area(`requisicoes.${i}.efeito`,"Efeito",5)}</div>`).join("") +
   `</div><button type="button" class="add" data-add="requisicoes">+ Adicionar requisição</button>`;
 
@@ -396,7 +403,7 @@ function cargoPara(n) {
 function pintarTres(raiz = document.body) {
   const w = document.createTreeWalker(raiz, NodeFilter.SHOW_TEXT, {acceptNode(n) {
     const p = n.parentElement;
-    if (!p || p.closest("script,style,textarea,option,select,.tres,.espelho")) return NodeFilter.FILTER_REJECT;
+    if (!p || p.closest("script,style,textarea,option,select,.tres,.ed")) return NodeFilter.FILTER_REJECT;
     return n.nodeValue.includes("3") ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
   }});
   const alvo = [];
@@ -409,68 +416,36 @@ function pintarTres(raiz = document.body) {
 }
 const tresSpan = () => { const s = document.createElement("span"); s.className = "tres"; s.textContent = "3"; return s; };
 
-/* ===== O 3 vermelho dentro de campos editáveis =====
-   Um campo só tem uma cor de texto. Então cada campo ganha uma "camada espelho" atrás dele, com o
-   mesmo texto e os 3 em vermelho; o texto do próprio campo fica transparente (o cursor continua). */
-const COPIAR = ["color","backgroundColor","fontFamily","fontSize","fontWeight","fontStyle","lineHeight","letterSpacing","wordSpacing",
-  "textAlign","textIndent","textTransform","paddingTop","paddingRight","paddingBottom","paddingLeft",
-  "borderTopWidth","borderRightWidth","borderBottomWidth","borderLeftWidth","borderRadius"];
-const espelhos = new Map();   // campo -> {m: camada, txt: span do texto, ultimo: último conteúdo desenhado}
-const ehCampoTexto = el => el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && (el.type === "text" || el.type === "number"));
-const roEspelhos = new ResizeObserver(() => posicionarEspelhos());
-
-function ativarRealce() {
-  $$("[data-k]").forEach(f => {
-    if (!ehCampoTexto(f) || espelhos.has(f)) return;
-    const cs = getComputedStyle(f), m = document.createElement("div"), txt = document.createElement("span"), multi = f.tagName === "TEXTAREA";
-    COPIAR.forEach(p => { m.style[p] = cs[p]; });
-    m.className = "espelho" + (multi ? " multi" : "");
-    m.setAttribute("aria-hidden", "true");
-    if (!multi) m.style.justifyContent = {center: "center", right: "flex-end", end: "flex-end"}[cs.textAlign] || "flex-start";
-    txt.className = "esp-txt"; m.append(txt);
-    f.before(m); f.classList.add("hl");
-    espelhos.set(f, {m, txt, multi, ultimo: null});
-    roEspelhos.observe(f);
-  });
-  for (const f of espelhos.keys()) if (!f.isConnected) { espelhos.delete(f); roEspelhos.unobserve(f); }
+/* ===== O 3 vermelho dentro dos campos editáveis =====
+   CSS Custom Highlight: pinta só o dígito 3 nos nós de texto dos campos (::highlight(tres)),
+   sem mexer no DOM. Cursor, seleção e desfazer continuam do próprio navegador. */
+const ehEd = el => !!el && !!el.classList && el.classList.contains("ed");
+function lerEd(el) {
+  const t = (el.innerText || "").replace(/\r\n?/g, "\n");
+  return t === "\n" ? "" : t;
 }
-function realcarTexto() {
-  for (const [f, e] of espelhos) {
-    const vazio = f.value === "", texto = vazio ? (f.getAttribute("placeholder") || "") : f.value;
-    const chave = (vazio ? "p:" : "v:") + texto;
-    if (e.ultimo === chave) continue;
-    e.ultimo = chave;
-    e.txt.classList.toggle("ph", vazio);
-    e.txt.replaceChildren();
-    texto.split("3").forEach((parte, i) => { if (i) e.txt.append(tresSpan()); if (parte) e.txt.append(parte); });
-    e.txt.append("\u200b");   // mantém a última linha vazia de um textarea
-  }
-}
-function posicionarEspelhos() {
-  const lidos = [];   // lê tudo primeiro e escreve depois (uma só medição de layout)
-  for (const [f, e] of espelhos) {
-    const op = f.isConnected ? f.offsetParent : null, vis = op !== null && f.offsetWidth > 0;
-    let l = 0, tp = 0, w = 0, h = 0;
-    if (vis) {   // posição exata (com frações), relativa à borda interna do ancestral posicionado
-      const r = f.getBoundingClientRect(), o = op.getBoundingClientRect();
-      l = r.left - o.left - op.clientLeft + op.scrollLeft; tp = r.top - o.top - op.clientTop + op.scrollTop; w = r.width; h = r.height;
+function pintarCampos() {
+  if (!window.CSS || !CSS.highlights || typeof Highlight === "undefined") return;
+  const rs = [];
+  $$(".ed").forEach(el => {
+    const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (w.nextNode()) {
+      const n = w.currentNode, t = n.nodeValue;
+      for (let i = t.indexOf("3"); i >= 0; i = t.indexOf("3", i + 1)) { const r = new Range(); r.setStart(n, i); r.setEnd(n, i + 1); rs.push(r); }
     }
-    lidos.push([e, vis, l, tp, w, h, vis && f.scrollHeight > f.clientHeight + 1, f.scrollTop, f.scrollLeft]);
-  }
-  for (const [e, vis, l, t, w, h, rola, st, sl] of lidos) {
-    if (!vis) { e.m.style.display = "none"; continue; }
-    Object.assign(e.m.style, {display: e.multi ? "block" : "flex", left: l + "px", top: t + "px", width: w + "px", height: h + "px",
-      overflowY: e.multi && rola ? "scroll" : "hidden"});
-    e.m.scrollTop = st; e.m.scrollLeft = sl;
-  }
+  });
+  CSS.highlights.set("tres", new Highlight(...rs));
 }
-function sincronizarRolagem(f) {
-  const e = espelhos.get(f);
-  if (e) { e.m.scrollTop = f.scrollTop; e.m.scrollLeft = f.scrollLeft; }
+// Campo de número: só dígitos, dentro de min–max
+function gravarNumero(t, v) {
+  const min = Number(t.dataset.min) || 0, max = t.dataset.max !== "" ? Number(t.dataset.max) : 999, k = t.dataset.k;
+  v = inteiro(v, min, max);
+  t.textContent = String(v); setP(state, k, v);
+  const m = k.match(/^garantias\.(\d+)\.max$/);
+  if (m) { const g = state.garantias[+m[1]]; if (g.max > 0 && g.valor > g.max) g.valor = g.max; }
+  paint(); salvar();
 }
-document.addEventListener("scroll", ev => sincronizarRolagem(ev.target), true);
-document.addEventListener("selectionchange", () => sincronizarRolagem(document.activeElement));
-window.addEventListener("resize", posicionarEspelhos);
+const textoNumero = t => lerEd(t).replace(/\D/g, "");
 
 function paint() {
   $$("[data-k]").forEach(el => {
@@ -481,6 +456,12 @@ function paint() {
       el.textContent = v || 0;
     } else if (el.type === "checkbox") {
       el.checked = !!v;
+    } else if (ehEd(el)) {
+      if (el !== document.activeElement) {
+        const t = String(v ?? "");
+        if (lerEd(el) !== t) el.textContent = t;
+      }
+      if (el.classList.contains("num")) el.setAttribute("aria-valuenow", String(v || 0));
     } else if (el !== document.activeElement) {
       el.value = v ?? "";
     }
@@ -496,7 +477,7 @@ function paint() {
     const caixa = $(`.seg[data-k="garantias.${i}.valor"]`); if (!caixa) return;
     $$("button", caixa).forEach((bt, j) => { const fora = g.max > 0 && j + 1 > g.max; bt.classList.toggle("fora", fora); bt.setAttribute("aria-disabled", String(fora)); });
   });
-  const esg = !!state.txt.esgotado, fim = $("#gatilho-fim"), gat = $('textarea[data-k="txt.gatilho"]');
+  const esg = !!state.txt.esgotado, fim = $("#gatilho-fim"), gat = $('.ed[data-k="txt.gatilho"]');
   if (fim && gat) {
     fim.hidden = !esg; gat.hidden = esg;
     $("s", fim).textContent = state.txt.gatilho;
@@ -515,8 +496,7 @@ function paint() {
   const foto = $("#foto");
   if (foto) { foto.hidden = !state.boasVindas.foto; if (state.boasVindas.foto) foto.src = state.boasVindas.foto; }
   pintarTres();
-  ativarRealce(); realcarTexto(); posicionarEspelhos();
-  sincronizarRolagem(document.activeElement);
+  pintarCampos();
 }
 
 /* ============ Automação de Anomalia / Realidade / Competência ============ */
@@ -582,21 +562,73 @@ window.addEventListener("hashchange", () => {
   if (abaValida(id) && id !== tab) { tab = id; render(); window.scrollTo(0, 0); }
 });
 
+/* ============ Caixa de confirmação no estilo do site ============ */
+let dlgResolve = null, dlgFoco = null;
+function confirmar(msg, {titulo = "Confirmação", ok = "Continuar", cancelar = "Cancelar", perigo = false, soOk = false} = {}) {
+  return new Promise(res => {
+    if (dlgResolve) dlgResolve(false);
+    dlgResolve = res; dlgFoco = document.activeElement;
+    $("#dlg-titulo").textContent = titulo;
+    const m = $("#dlg-msg"); m.replaceChildren();
+    String(msg).split("\n\n").forEach(par => { const p = document.createElement("p"); p.textContent = par; m.append(p); });
+    pintarTres($("#dlg"));
+    const bo = $("#dlg-ok"); bo.textContent = ok; bo.classList.toggle("perigo", perigo);
+    $("#dlg-cancelar").textContent = cancelar; $("#dlg-cancelar").hidden = soOk;
+    $("#dlg").hidden = false;
+    (soOk ? bo : $("#dlg-cancelar")).focus();   // o botão seguro é o que recebe o foco
+  });
+}
+function fecharDlg(r) {
+  $("#dlg").hidden = true;
+  const f = dlgResolve, foco = dlgFoco; dlgResolve = null; dlgFoco = null;
+  if (foco && foco.isConnected && foco.focus) foco.focus();
+  if (f) f(r);
+}
+document.addEventListener("click", e => {
+  if (e.target.id === "dlg-ok") fecharDlg(true);
+  else if (e.target.id === "dlg-cancelar" || e.target.id === "dlg") fecharDlg(false);
+});
+document.addEventListener("keydown", e => {
+  if ($("#dlg").hidden) return;
+  if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); fecharDlg(false); return; }
+  if (e.key === "Tab") {   // o foco fica preso na caixa
+    const bs = [$("#dlg-cancelar"), $("#dlg-ok")].filter(b => !b.hidden), i = bs.indexOf(document.activeElement);
+    e.preventDefault(); bs[(i + (e.shiftKey ? -1 : 1) + bs.length) % bs.length].focus();
+  }
+}, true);
+
 /* ============ Eventos ============ */
-document.addEventListener("change", e => {
-  const t = e.target, k = t.dataset && t.dataset.k;
-  if (!k || t.type !== "number") return;
-  const min = t.min !== "" ? Number(t.min) : 0, max = t.max !== "" ? Number(t.max) : 999;
-  const v = inteiro(t.value, min, max);
-  t.value = String(v); setP(state, k, v);
-  const m = k.match(/^garantias\.(\d+)\.max$/);
-  if (m) { const g = state.garantias[+m[1]]; if (g.max > 0 && g.valor > g.max) g.valor = g.max; }
-  paint(); salvar();
+// Campos numéricos editáveis: só dígitos; ao sair do campo vira inteiro dentro de min–max
+document.addEventListener("focusout", e => { if (ehEd(e.target) && e.target.classList.contains("num")) gravarNumero(e.target, textoNumero(e.target)); });
+document.addEventListener("beforeinput", e => {
+  const t = e.target; if (!ehEd(t)) return;
+  const num = t.classList.contains("num"), multi = t.classList.contains("multi");
+  if (!multi && (e.inputType === "insertParagraph" || e.inputType === "insertLineBreak")) { e.preventDefault(); if (num) t.blur(); return; }
+  if (num && e.inputType.startsWith("insert") && typeof e.data === "string" && /\D/.test(e.data)) {
+    e.preventDefault();   // só dígitos: "1.5" vira 1; qualquer coisa com "-" é ignorada
+    if (!e.data.includes("-")) { const d = e.data.split(/[.,]/)[0].replace(/\D/g, ""); if (d) document.execCommand("insertText", false, d); }
+  }
+});
+document.addEventListener("paste", e => {
+  const t = e.target; if (!ehEd(t)) return;
+  const multi = t.classList.contains("multi"), num = t.classList.contains("num");
+  if (multi && !num) return;   // texto simples já vem do próprio navegador
+  e.preventDefault();
+  let txt = (e.clipboardData || window.clipboardData).getData("text");
+  txt = num ? txt.replace(/\D/g, "") : txt.replace(/\s*\n\s*/g, " ");
+  document.execCommand("insertText", false, txt);
+});
+document.addEventListener("keydown", e => {
+  const t = e.target;
+  if (!ehEd(t) || !t.classList.contains("num")) return;
+  if (e.key === "ArrowUp" || e.key === "ArrowDown") { e.preventDefault(); gravarNumero(t, (Number(textoNumero(t)) || 0) + (e.key === "ArrowUp" ? 1 : -1)); }
 });
 document.addEventListener("input", e => {
   const t = e.target, k = t.dataset && t.dataset.k;
   if (!k || t.type === "file" || t.classList.contains("comp-ok")) return;
-  const v = t.type === "checkbox" ? t.checked : t.type === "number" ? (t.value === "" ? 0 : Number(t.value)) : t.value;
+  if (ehEd(t) && t.firstChild && t.textContent === "") t.replaceChildren();   // sobra de <br> impede o texto de exemplo
+  const v = ehEd(t) ? (t.classList.contains("num") ? inteiro(textoNumero(t), Number(t.dataset.min) || 0, Number(t.dataset.max) || 999) : lerEd(t))
+    : t.type === "checkbox" ? t.checked : t.value;
   const antes = getP(state, k);
   setP(state, k, v);
   if (k === "arc.realidade" && v && state.txt.esgotado) {
@@ -609,9 +641,17 @@ document.addEventListener("input", e => {
   salvar();
 });
 
-document.addEventListener("click", e => {
+document.addEventListener("click", async e => {
   const tabBtn = e.target.closest("[data-tab]");
   if (tabBtn) { e.preventDefault(); irPara(tabBtn.dataset.tab); return; }
+
+  const passo = e.target.closest("[data-act='step']");
+  if (passo) {
+    const campo = $(".ed.num", passo.closest(".numw"));
+    gravarNumero(campo, (Number(textoNumero(campo)) || 0) + Number(passo.dataset.d)); return;
+  }
+  const rot = e.target.closest("label.fld");
+  if (rot && !e.target.closest(".ed")) { const c = $(".ed", rot); if (c) c.focus(); }
 
   const box = e.target.closest("[data-i]");
   if (box) {
@@ -621,7 +661,7 @@ document.addEventListener("click", e => {
     if (gm) { const mx = state.garantias[+gm[1]].max; if (mx > 0 && +box.dataset.i > mx) return; }   // além do máximo: ignora
     const i = +box.dataset.i, cur = getP(state, w.dataset.k) || 0, novoV = cur === i ? i - 1 : i;
     if (w.dataset.k === "txt.contagem" && novoV === 4 && cur !== 4 &&
-        !confirm("Marcar o último quadrado da Contagem?\n\nA Realidade atual será esgotada: sai do ARC, fica bloqueada e a Contagem trava até você escolher uma nova Realidade.")) return;
+        !(await confirmar("Marcar o último quadrado da Contagem?\n\nA Realidade atual será esgotada: sai do ARC, fica bloqueada e a Contagem trava até você escolher uma nova Realidade.", {titulo: "Última marca da Contagem", ok: "Marcar", perigo: true}))) return;
     setP(state, w.dataset.k, novoV);
     if (w.dataset.k === "txt.contagem" && novoV === 4 && cur !== 4) completarContagem();
     paint(); salvar(); return;
@@ -629,10 +669,11 @@ document.addEventListener("click", e => {
 
   const ok = e.target.closest(".comp-ok");
   if (ok) {
+    e.preventDefault();   // quem marca é o botão +1; o estado decide o que aparece
     const i = +ok.dataset.idx, completo = state.txt.compOk.every(Boolean);
     if (state.txt.compOk[i]) {   // a checkbox só é marcada pelo botão +1; aqui só se desmarca
       const perde = completo ? "1 Mérito e o bônus de 3 Méritos" : "1 Mérito";
-      if (confirm(`Desmarcar este comportamento?\n\nIsso desfaz o clique por engano e remove ${perde}.`)) {
+      if (await confirmar(`Desmarcar este comportamento?\n\nIsso desfaz o clique por engano e remove ${perde}.`, {titulo: "Desmarcar comportamento", ok: "Desmarcar", perigo: true})) {
         state.txt.compOk[i] = false;
         state.cont.meritos = Math.max(0, (Number(state.cont.meritos) || 0) - (completo ? 4 : 1));
         salvar();
@@ -667,7 +708,7 @@ document.addEventListener("click", e => {
   const del = e.target.closest("[data-del]");
   if (del) {
     const [l, i] = del.dataset.del.split(":");
-    if (confirm("Remover este item?")) { state[l].splice(+i, 1); render(); salvar(); }
+    if (await confirmar("Remover este item?", {titulo: "Remover item", ok: "Remover", perigo: true})) { state[l].splice(+i, 1); render(); salvar(); }
     return;
   }
 
@@ -786,15 +827,15 @@ $("#btn-export").addEventListener("click", () => {
 $("#file-import").addEventListener("change", e => {
   const f = e.target.files[0]; if (!f) return;
   const rd = new FileReader();
-  rd.onload = () => {
+  rd.onload = async () => {
     try {
       const d = JSON.parse(rd.result);
       if (!d || typeof d !== "object" || Array.isArray(d)) throw new Error("formato");
-      if (!confirm("Importar esta ficha vai substituir a ficha atual. Continuar?")) return;
+      if (!(await confirmar("Importar esta ficha vai substituir a ficha atual. Continuar?", {titulo: "Importar ficha", ok: "Importar", perigo: true}))) return;
       const proximo = normalizar(d), anterior = state;
       state = proximo;
       try { render(); salvar(); } catch (e2) { state = anterior; render(); throw e2; }   // falhou: volta à ficha anterior
-    } catch (err) { alert("Arquivo inválido: não parece uma ficha em JSON."); }
+    } catch (err) { confirmar("Arquivo inválido: não parece uma ficha em JSON.", {titulo: "Importar ficha", ok: "Entendi", soOk: true}); }
   };
   rd.readAsText(f);
   e.target.value = "";
@@ -803,8 +844,8 @@ $("#file-import").addEventListener("change", e => {
 $("#btn-print").addEventListener("click", () => window.print());
 $("#btn-mission").addEventListener("click", () => { novaMissao(); paint(); salvar(); });
 
-$("#btn-new").addEventListener("click", () => {
-  if (confirm("Isso apaga a ficha atual. Exporte o JSON antes se quiser guardá-la. Continuar?")) {
+$("#btn-new").addEventListener("click", async () => {
+  if (await confirmar("Isso apaga a ficha atual. Exporte o JSON antes se quiser guardá-la. Continuar?", {titulo: "Nova ficha", ok: "Apagar e começar", perigo: true})) {
     state = novo(); render(); salvar();
   }
 });
