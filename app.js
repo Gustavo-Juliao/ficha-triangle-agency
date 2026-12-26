@@ -626,7 +626,7 @@ document.addEventListener("change", e => {
   img.src = url;
   e.target.value = "";
 });
-document.addEventListener("keydown", e => { if (e.key === "Escape") $("#pol-modal").hidden = true; });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { $("#pol-modal").hidden = true; fecharMenu(); } });
 
 /* ============ Enquadrar a foto (arrastar + zoom, quadrado como na polaroid) ============ */
 const CROP = 300;                                   // lado do quadro, em px
@@ -688,7 +688,28 @@ function cropSair() {   // descarta a imagem escolhida e volta ao modo de visual
   $("#crop-zoom").addEventListener("input", e => { if (crop.img) cropZoom(Number(e.target.value)); });
 }
 
-/* ============ Barra superior ============ */
+/* ============ Menu lateral ============ */
+const menu = $("#menu"), menuBtn = $("#menu-toggle"), menuPainel = $("#menu-painel");
+function abrirMenu() {
+  menu.classList.add("aberto"); menuPainel.inert = false; $("#menu-fundo").hidden = false;
+  menuBtn.setAttribute("aria-expanded", "true"); menuBtn.title = "Fechar menu";
+  const ativa = $("#tabs .active") || $("#tabs button"); if (ativa) ativa.focus();
+}
+function fecharMenu() {
+  if (!menu.classList.contains("aberto")) return;
+  menu.classList.remove("aberto"); menuPainel.inert = true; $("#menu-fundo").hidden = true;
+  menuBtn.setAttribute("aria-expanded", "false"); menuBtn.title = "Abrir menu"; menuBtn.focus();
+}
+menu.addEventListener("click", e => {
+  if (!menu.classList.contains("aberto")) abrirMenu();                    // clicar em qualquer ponto da barra recolhida abre
+  else if (e.target.closest("#menu-toggle")) fecharMenu();               // clicar no logo/nome fecha
+  else if (e.target.closest("#tabs [data-tab]")) fecharMenu();           // escolher um módulo fecha
+  else if (e.target.closest(".menu-grupo button")) fecharMenu();         // executar uma ação fecha (para ver o resultado)
+});
+document.addEventListener("change", e => { if (e.target.id === "file-import") fecharMenu(); });   // Importar: fecha depois de escolher o arquivo
+$("#menu-fundo").addEventListener("click", fecharMenu);
+
+/* ============ Barra superior (ações) ============ */
 $("#btn-export").addEventListener("click", () => {
   const nome = (state.basico.nome || "personagem").trim().replace(/[^\w\-]+/g, "_") || "personagem";
   const blob = new Blob([JSON.stringify(state, null, 2)], {type: "application/json"});

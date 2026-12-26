@@ -8,18 +8,27 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <header class="topbar">
-    <h1><img class="logo" src="logo.svg" alt="" width="46" height="40"><span class="marca">Triad <span>Arquivos de agente</span></span></h1>
-    <nav id="tabs" aria-label="Seções da ficha"></nav>
-    <div class="actions">
-      <span id="status" aria-live="polite">—</span>
-      <button type="button" id="btn-export">Exportar JSON</button>
-      <label class="btn">Importar JSON<input type="file" id="file-import" accept="application/json,.json" hidden></label>
-      <button type="button" id="btn-print">Imprimir</button>
-      <button type="button" id="btn-mission" title="Reinicia o que vale só por missão (hoje: as marcações dos Comportamentos Sancionados). Não altera os Méritos.">Nova missão</button>
-      <button type="button" id="btn-new" class="danger">Nova ficha</button>
+  <aside id="menu" class="menu" aria-label="Menu principal">
+    <button type="button" id="menu-toggle" class="menu-marca" aria-expanded="false" aria-controls="menu-painel" title="Abrir menu">
+      <img class="logo" src="logo.svg" alt="" width="46" height="40">
+      <span class="marca">Triad <span>Arquivos de agente</span></span>
+    </button>
+    <div id="menu-painel" class="menu-painel" inert>
+      <nav id="tabs" aria-label="Seções da ficha"></nav>
+      <!-- Futuro: configurações, perfil, modo mestre... entram aqui como novos grupos -->
+      <div class="menu-grupo">
+        <h2>Ficha</h2>
+        <button type="button" id="btn-export">Exportar JSON</button>
+        <label class="btn">Importar JSON<input type="file" id="file-import" accept="application/json,.json" hidden></label>
+        <button type="button" id="btn-print">Imprimir</button>
+        <button type="button" id="btn-mission" title="Reinicia o que vale só por missão (hoje: as marcações dos Comportamentos Sancionados). Não altera os Méritos.">Nova missão</button>
+        <button type="button" id="btn-new" class="danger">Nova ficha</button>
+      </div>
+      <p class="menu-rodape"><span id="status" aria-live="polite">—</span></p>
     </div>
-  </header>
+  </aside>
+  <div id="menu-fundo" class="menu-fundo" hidden></div>
+  <h1 class="so-leitor">Triad - Arquivos de agente</h1>
   <main id="app"></main>
   <div id="pol-modal" class="modal" hidden role="dialog" aria-modal="true" aria-label="Foto do personagem">
     <div class="modal-box">
