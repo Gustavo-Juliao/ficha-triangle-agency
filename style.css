@@ -194,4 +194,6 @@ input:focus,textarea:focus,select:focus{outline:2px solid #8b7fd0;outline-offset
 input[type=number]{-moz-appearance:textfield;appearance:textfield}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 
-.topbar h1 span{display:block;font-size:.68rem;font-weight:400;letter-spacing:.08em;text-transform:uppercase;color:#bdb5d9}
+.topbar h1{display:flex;align-items:center;gap:.6rem;line-height:1.15}
+.topbar h1 .logo{display:block;height:2.4rem;width:auto}
+.topbar h1 .marca span{display:block;font-size:.68rem;font-weight:400;letter-spacing:.08em;text-transform:uppercase;color:#bdb5d9}

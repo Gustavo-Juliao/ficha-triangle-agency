@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-82 -94 164 144" role="img" aria-label="Triad">
+<title>Triad</title>
+<g fill="none" stroke="#e5484d" stroke-width="4.5" stroke-linejoin="round">
+  <polygon points="0.0,-89.5 77.5,44.7 -77.5,44.7" stroke-opacity="0.35"/>
+  <polygon points="14.4,-67.8 51.5,46.4 -65.9,21.4" stroke-opacity="0.55"/>
+  <polygon points="21.6,-48.5 31.2,43.0 -52.8,5.6" stroke-opacity="0.75"/>
+  <polygon points="23.1,-31.8 16.0,35.9 -39.0,-4.1" stroke-opacity="0.9"/>
+  <polygon points="19.7,-17.8 5.5,26.0 -25.3,-8.2" stroke-opacity="1"/>
+</g>
+<circle r="6.5" fill="#e5484d"/>
+</svg>
